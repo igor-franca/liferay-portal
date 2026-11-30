@@ -24,6 +24,7 @@ import getRandomString from '../../../utils/getRandomString';
 import {waitForAlert} from '../../../utils/waitForAlert';
 import {generateObjectFields} from '../utils/generateObjectFields';
 import {getFreshObjectRelationshipName} from '../utils/getFreshObjectRelationshipName';
+import {postOneToOneObjectRelationship} from '../utils/postOneToOneObjectRelationship';
 
 export const test = mergeTests(
 	dataApiHelpersTest,
@@ -33,61 +34,6 @@ export const test = mergeTests(
 	loginTest(),
 	objectPagesTest
 );
-
-async function postOneToOneObjectRelationship(apiHelpers: any) {
-	const childObjectDefinition =
-		await apiHelpers.objectAdmin.postRandomObjectDefinition({
-			status: {code: 0},
-			titleObjectFieldName: 'textField',
-		});
-
-	apiHelpers.data.push({
-		id: childObjectDefinition.id,
-		type: 'objectDefinition',
-	});
-
-	const parentObjectDefinition =
-		await apiHelpers.objectAdmin.postRandomObjectDefinition({
-			status: {code: 0},
-			titleObjectFieldName: 'textField',
-		});
-
-	apiHelpers.data.push({
-		id: parentObjectDefinition.id,
-		type: 'objectDefinition',
-	});
-
-	const objectRelationshipAPIClient = await apiHelpers.buildRestClient(
-		ObjectRelationshipAPI
-	);
-
-	const {body: objectRelationship} =
-		await objectRelationshipAPIClient.postObjectDefinitionByExternalReferenceCodeObjectRelationship(
-			parentObjectDefinition.externalReferenceCode,
-			{
-				deletionType: 'disassociate',
-				label: {en_US: 'One to One'},
-				name: await getFreshObjectRelationshipName(apiHelpers, [
-					parentObjectDefinition.externalReferenceCode!,
-					childObjectDefinition.externalReferenceCode!,
-				]),
-				objectDefinitionExternalReferenceCode1:
-					parentObjectDefinition.externalReferenceCode,
-				objectDefinitionExternalReferenceCode2:
-					childObjectDefinition.externalReferenceCode,
-				objectDefinitionId1: parentObjectDefinition.id,
-				objectDefinitionId2: childObjectDefinition.id,
-				type: 'oneToOne',
-			}
-		);
-
-	apiHelpers.data.push({
-		id: objectRelationship.id,
-		type: 'objectRelationship',
-	});
-
-	return {childObjectDefinition, parentObjectDefinition};
-}
 
 test.beforeEach(({page}) => {
 	page.setViewportSize({height: 1080, width: 1920});
@@ -4541,7 +4487,7 @@ test.describe('Manage object relationship entries', () => {
 			// Create the parent and child objects with a One to One relationship
 
 			const {parentObjectDefinition} =
-				await postOneToOneObjectRelationship(apiHelpers);
+				await postOneToOneObjectRelationship({apiHelpers});
 
 			const parentObjectEntry =
 				await apiHelpers.objectEntry.postObjectEntry(
@@ -5482,7 +5428,7 @@ test.describe('Manage object relationship entries', () => {
 			// Create the parent and child objects with a One to One relationship
 
 			const {childObjectDefinition, parentObjectDefinition} =
-				await postOneToOneObjectRelationship(apiHelpers);
+				await postOneToOneObjectRelationship({apiHelpers});
 
 			const parentObjectEntry =
 				await apiHelpers.objectEntry.postObjectEntry(
