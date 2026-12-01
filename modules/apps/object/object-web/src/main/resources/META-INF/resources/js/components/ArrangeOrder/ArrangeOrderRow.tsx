@@ -4,6 +4,7 @@
  */
 
 import {ClayButtonWithIcon} from '@clayui/button';
+import {ClayDropDownWithItems} from '@clayui/drop-down';
 import ClayLabel from '@clayui/label';
 import classNames from 'classnames';
 import {sub} from 'frontend-js-web';
@@ -14,24 +15,34 @@ import {getObjectFieldBusinessTypeLabel} from '../../utils/getObjectFieldBusines
 import type {OrderItem} from '../../utils/arrangeOrder';
 
 interface ArrangeOrderRowProps {
+	draggable: boolean;
 	dropTarget: boolean;
+	grabbed: boolean;
+	keyboardHelpId: string;
 	label: string;
 	onDragEnd: () => void;
 	onDragOver: () => void;
 	onDragStart: () => void;
 	onDrop: () => void;
+	onKeyDown: (event: React.KeyboardEvent) => void;
+	onMove: (toIndex: number) => void;
 	orderItem: OrderItem;
 	position: number;
 	total: number;
 }
 
 export default function ArrangeOrderRow({
+	draggable,
 	dropTarget,
+	grabbed,
+	keyboardHelpId,
 	label,
 	onDragEnd,
 	onDragOver,
 	onDragStart,
 	onDrop,
+	onKeyDown,
+	onMove,
 	orderItem,
 	position,
 	total,
@@ -42,8 +53,9 @@ export default function ArrangeOrderRow({
 		<tr
 			className={classNames({
 				'lfr-object__arrange-order-row--drop-target': dropTarget,
+				'lfr-object__arrange-order-row--grabbed': grabbed,
 			})}
-			draggable
+			draggable={draggable}
 			onDragEnd={onDragEnd}
 			onDragOver={(event) => {
 				event.preventDefault();
@@ -64,16 +76,24 @@ export default function ArrangeOrderRow({
 		>
 			<td className="lfr-object__arrange-order-handle">
 				<ClayButtonWithIcon
+					aria-describedby={keyboardHelpId}
 					aria-label={sub(
 						Liferay.Language.get('move-x,-position-x-of-x'),
 						label,
 						position,
 						total
 					)}
+					aria-pressed={grabbed}
 					borderless
+					data-key={orderItem.key}
+					disabled={!draggable}
 					displayType="secondary"
+					onKeyDown={onKeyDown}
 					size="sm"
 					symbol="drag"
+					title={Liferay.Language.get(
+						'drag,-or-press-space-and-use-the-arrow-keys'
+					)}
 				/>
 			</td>
 
@@ -93,6 +113,45 @@ export default function ArrangeOrderRow({
 						? Liferay.Language.get('system')
 						: Liferay.Language.get('custom')}
 				</ClayLabel>
+			</td>
+
+			<td>
+				<ClayDropDownWithItems
+					items={[
+						{
+							disabled: position === 1,
+							label: Liferay.Language.get('move-to-top'),
+							onClick: () => onMove(0),
+						},
+						{
+							disabled: position === 1,
+							label: Liferay.Language.get('move-up'),
+							onClick: () => onMove(position - 2),
+						},
+						{
+							disabled: position === total,
+							label: Liferay.Language.get('move-down'),
+							onClick: () => onMove(position),
+						},
+						{
+							disabled: position === total,
+							label: Liferay.Language.get('move-to-bottom'),
+							onClick: () => onMove(total - 1),
+						},
+					]}
+					trigger={
+						<ClayButtonWithIcon
+							aria-label={sub(
+								Liferay.Language.get('actions-for-x'),
+								label
+							)}
+							borderless
+							displayType="secondary"
+							size="sm"
+							symbol="ellipsis-v"
+						/>
+					}
+				/>
 			</td>
 		</tr>
 	);

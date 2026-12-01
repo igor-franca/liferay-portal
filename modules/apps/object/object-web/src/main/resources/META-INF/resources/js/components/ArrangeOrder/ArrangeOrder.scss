@@ -1,12 +1,30 @@
 @import 'atlas-custom-properties/_variables';
 
 .lfr-object__arrange-order {
+	&-announcement {
+		clip: rect(0, 0, 0, 0);
+		height: 1px;
+		overflow: hidden;
+		position: absolute;
+		white-space: nowrap;
+		width: 1px;
+	}
+
 	&-handle {
 		width: 56px;
 	}
 
+	&-help {
+		color: $secondary;
+		font-size: 0.875rem;
+	}
+
 	&-row--drop-target td {
 		box-shadow: inset 0 2px 0 $primary;
+	}
+
+	&-row--grabbed td {
+		background-color: $primary-l3;
 	}
 
 	&-toolbar {
