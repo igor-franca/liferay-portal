@@ -511,6 +511,10 @@ const FrontendDataSetContent = ({
 
 	const [totalSelectableItems, setTotalSelectableItems] = useState<number>();
 
+	const selectedItemsCount = allItemsSelectedActive
+		? totalSelectableItems ?? total
+		: selectedItemsValue.length;
+
 	const isMounted = useIsMounted();
 
 	const updateFilterActivation = ({
@@ -1315,6 +1319,17 @@ const FrontendDataSetContent = ({
 		});
 
 		setSelectedItems(newSelectedItems);
+	}
+
+	function isItemSelected(value: any) {
+		const hasValue = (values: Array<any>) =>
+			values.some((element) => String(element) === String(value));
+
+		if (allItemsSelectedActive) {
+			return true;
+		}
+
+		return hasValue(selectedItemsValue);
 	}
 
 	function selectItems(
@@ -2452,6 +2467,7 @@ const FrontendDataSetContent = ({
 				infoPanelOpen,
 				inlineAddingSettings,
 				inlineEditingSettings,
+				isItemSelected,
 				itemsActions,
 				itemsChanges,
 				loadData: refreshData,
@@ -2567,6 +2583,7 @@ const FrontendDataSetContent = ({
 				searching,
 				selectable,
 				selectedItems,
+				selectedItemsCount,
 				selectedItemsKey,
 				selectedItemsValue,
 				selectionType,
