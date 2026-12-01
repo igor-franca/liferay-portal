@@ -9,7 +9,7 @@ import {API} from '@liferay/object-js-components-web';
 import {openToast} from 'frontend-js-components-web';
 import React, {useState} from 'react';
 
-import {saveOrder} from '../../utils/arrangeOrder';
+import {getOrderItems, saveOrder} from '../../utils/arrangeOrder';
 import ArrangeOrderPanel from './ArrangeOrderPanel';
 
 import './ArrangeOrder.scss';
@@ -33,17 +33,45 @@ export default function ArrangeOrder({
 		catch (error) {
 			openToast({message: (error as Error).message, type: 'danger'});
 
+			return false;
+		}
+
+		Liferay.fire(FDS_EVENT.UPDATE_DISPLAY, {id: fdsId});
+
+		return true;
+	};
+
+	const saveWithUndo = async (keys: string[], previousKeys: string[]) => {
+		if (!(await save(keys))) {
 			return;
 		}
 
 		setObjectDefinition(null);
 
-		Liferay.fire(FDS_EVENT.UPDATE_DISPLAY, {id: fdsId});
-
 		openToast({
+			autoClose: 10000,
 			message: Liferay.Language.get(
 				'the-order-of-the-fields-and-relationships-was-saved'
 			),
+			toastProps: {
+				actions: (
+					<ClayButton
+						alert
+						onClick={async () => {
+							if (await save(previousKeys)) {
+								openToast({
+									message: Liferay.Language.get(
+										'the-previous-order-was-restored'
+									),
+								});
+							}
+						}}
+						size="sm"
+					>
+						{Liferay.Language.get('undo')}
+					</ClayButton>
+				),
+			},
 		});
 	};
 
@@ -70,7 +98,12 @@ export default function ArrangeOrder({
 				<ArrangeOrderPanel
 					objectDefinition={objectDefinition}
 					onClose={() => setObjectDefinition(null)}
-					onSave={save}
+					onSave={(keys) =>
+						saveWithUndo(
+							keys,
+							getOrderItems(objectDefinition).map(({key}) => key)
+						)
+					}
 				/>
 			)}
 		</>
