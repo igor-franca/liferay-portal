@@ -319,6 +319,80 @@ describe('FrontendDataSet', () => {
 		expect(await screen.findByText('Rendered Blue')).toBeInTheDocument();
 	});
 
+	it('keeps the two steps when the data set has pagination', async () => {
+		fetch.mockResponse(
+			JSON.stringify({
+				items: [
+					{id: 1, name: 'Blue'},
+					{id: 2, name: 'Red'},
+				],
+				lastPage: 3,
+				page: 1,
+				pageSize: 2,
+				totalCount: 5,
+			})
+		);
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				id={id}
+				selectionType="multiple"
+				showSelectAll
+				views={VIEWS}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-items'));
+
+		expect(screen.getByText('x-of-x-items-selected')).toBeInTheDocument();
+		expect(
+			screen.getByRole('button', {name: 'select-all'})
+		).toBeInTheDocument();
+	});
+
+	it('selects every item at once when the data set has no pagination', async () => {
+		fetch.mockResponse(
+			JSON.stringify({
+				items: [
+					{id: 1, name: 'Blue'},
+					{id: 2, name: 'Red'},
+				],
+				lastPage: 3,
+				page: 1,
+				pageSize: 2,
+				totalCount: 5,
+			})
+		);
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				id={id}
+				selectionType="multiple"
+				showPagination={false}
+				showSelectAll
+				views={VIEWS}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-all'));
+
+		expect(screen.getByTitle('clear-selection')).toBeInTheDocument();
+		expect(
+			screen.getByText('all-selected-x-of-x-items')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'select-all'})
+		).not.toBeInTheDocument();
+	});
+
 	it('shows an error when a visualization mode client extension fails to load', async () => {
 		const consoleErrorSpy = jest
 			.spyOn(console, 'error')
