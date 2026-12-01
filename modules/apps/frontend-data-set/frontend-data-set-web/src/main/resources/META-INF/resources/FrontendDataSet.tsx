@@ -201,6 +201,7 @@ const FrontendDataSetContent = ({
 	saveDataSetUserConfigurationURL,
 	searchAsYouType = false,
 	searchSuggestionsEnabled = false,
+	selectAllExclusionsEnabled = false,
 	selectedItems: externalSelectedItems,
 	selectedItemsKey = 'id',
 	selectionType,
@@ -484,6 +485,7 @@ const FrontendDataSetContent = ({
 	const [itemsChanges, setItemsChanges] = useState<{[key: string]: any}>({});
 
 	const [allItemsSelectedActive, setAllItemsSelectedActive] = useState(false);
+	const [excludedItemsValue, setExcludedItemsValue] = useState<any[]>([]);
 
 	const [selectedItems = [], setSelectedItems] = useControlledState({
 		defaultName: 'selectedItems',
@@ -499,9 +501,11 @@ const FrontendDataSetContent = ({
 	);
 
 	if (allItemsSelectedActive) {
-		selectedItemsValue = items.map((item) =>
-			getObjectValueFromPath({object: item, path: selectedItemsKey})
-		);
+		selectedItemsValue = items
+			.map((item) =>
+				getObjectValueFromPath({object: item, path: selectedItemsKey})
+			)
+			.filter((value) => !excludedItemsValue.includes(value));
 	}
 
 	const [total, setTotal] = useState(0);
@@ -1851,17 +1855,23 @@ const FrontendDataSetContent = ({
 
 					if (allItemsSelectedActive) {
 						setAllItemsSelectedActive(false);
+						setExcludedItemsValue([]);
 					}
 				}}
 				fluid={style === 'fluid'}
 				items={items}
 				onBulkActionsClear={() => {
-					deselectItems(selectedItemsValue);
+					deselectItems([
+						...selectedItemsValue,
+						...excludedItemsValue,
+					]);
 
 					setAllItemsSelectedActive(false);
+					setExcludedItemsValue([]);
 				}}
 				onSelectAll={(value: boolean) => {
 					setAllItemsSelectedActive(value);
+					setExcludedItemsValue([]);
 				}}
 				selectAllInOneStep={activeView.selectAllInOneStep}
 				selectItems={(items: Array<any>) => {
@@ -1925,7 +1935,38 @@ const FrontendDataSetContent = ({
 							selectedItem: ISelectionFilterStateItem,
 							forceSingleSelection: boolean
 						) => {
-							if (allItemsSelectedActive) {
+							if (
+								allItemsSelectedActive &&
+								selectAllExclusionsEnabled
+							) {
+								const value = getObjectValueFromPath({
+									object: selectedItem,
+									path: selectedItemsKey,
+								});
+
+								const nextExcludedItemsValue =
+									excludedItemsValue.includes(value)
+										? excludedItemsValue.filter(
+												(excludedItemValue) =>
+													excludedItemValue !== value
+											)
+										: [...excludedItemsValue, value];
+
+								if (
+									nextExcludedItemsValue.length ===
+									(totalSelectableItems ?? total)
+								) {
+									setAllItemsSelectedActive(false);
+									setExcludedItemsValue([]);
+									setSelectedItems([]);
+								}
+								else {
+									setExcludedItemsValue(
+										nextExcludedItemsValue
+									);
+								}
+							}
+							else if (allItemsSelectedActive) {
 								setSelectedItems(
 									items.filter(
 										(item) =>
@@ -2439,6 +2480,7 @@ const FrontendDataSetContent = ({
 				createInlineItem,
 				customDataRenderers,
 				customRenderers,
+				excludedItemsValue,
 				executeAsyncItemAction,
 				forceSortsUpdate,
 				formId,

@@ -24,20 +24,25 @@ const SelectionCheckbox = ({
 	selectedItemsValue,
 	total,
 }: SelectionCheckboxProps) => {
-	const {allItemsSelectedActive} = useContext(FrontendDataSetContext);
+	const {allItemsSelectedActive, excludedItemsValue} = useContext(
+		FrontendDataSetContext
+	);
+
+	const hasSelectedItems =
+		allItemsSelectedActive || !!selectedItemsValue.length;
 
 	let label = sub(
 		Liferay.Language.get('select-all-x-on-the-page'),
 		Liferay.Language.get('items')
 	);
 
-	if (selectedItemsValue.length) {
+	if (hasSelectedItems) {
 		label = sub(
 			Liferay.Language.get(
 				'clear-selection.-there-are-currently-x-of-x-x-selected'
 			),
 			selectAllInOneStep && allItemsSelectedActive
-				? String(total)
+				? String((total ?? 0) - excludedItemsValue.length)
 				: selectedItemsValue.length.toString(),
 			selectAllInOneStep ? String(total) : items.length.toString(),
 			Liferay.Language.get('items')
@@ -51,15 +56,17 @@ const SelectionCheckbox = ({
 		<>
 			<ClayCheckbox
 				aria-labelledby="itemsSelectorLabel"
-				checked={allItemsSelectedActive || !!selectedItemsValue.length}
+				checked={hasSelectedItems}
 				indeterminate={
-					!!selectedItemsValue.length &&
-					items.length !== selectedItemsValue.length
+					allItemsSelectedActive
+						? !!excludedItemsValue.length
+						: !!selectedItemsValue.length &&
+							items.length !== selectedItemsValue.length
 				}
 				name="items-selector"
 				onChange={handleCheckboxClick}
 				title={
-					selectedItemsValue.length
+					hasSelectedItems
 						? Liferay.Language.get('clear-selection')
 						: Liferay.Language.get('select-items')
 				}

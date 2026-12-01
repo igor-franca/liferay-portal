@@ -75,6 +75,7 @@ function BulkActions({
 		actionParameterName,
 		allItemsSelectedActive,
 		apiURL,
+		excludedItemsValue,
 		globalFDSState,
 		onBulkActionItemClick,
 		searchParam,
@@ -150,8 +151,13 @@ function BulkActions({
 					items: allItemsSelectedActive ? [] : selectedItems,
 					keyValues: allItemsSelectedActive ? [] : selectedItemsValue,
 					selectAll: allItemsSelectedActive,
-					...(allItemsSelectedActive &&
-						getAdditionalData(globalFDSState.filters, searchParam)),
+					...(allItemsSelectedActive && {
+						...getAdditionalData(
+							globalFDSState.filters,
+							searchParam
+						),
+						excludedKeyValues: excludedItemsValue,
+					}),
 				},
 			});
 		}
@@ -218,7 +224,12 @@ function BulkActions({
 		[allItemsSelectedActive, bulkActions, globalFDSState, selectedItems]
 	);
 
-	return showBulkActionsManagementBar && selectedItemsValue.length ? (
+	const selectedItemsCount = allItemsSelectedActive
+		? total - excludedItemsValue.length
+		: selectedItemsValue.length;
+
+	return showBulkActionsManagementBar &&
+		(allItemsSelectedActive || selectedItemsValue.length) ? (
 		<FrontendDataSetContext.Consumer>
 			{({formId, formName, loadData, namespace, sidePanelId}) => (
 				<div
@@ -228,8 +239,7 @@ function BulkActions({
 					<ManagementToolbar.ItemList className="d-flex justify-content-between ml-2">
 						<li className="nav-item">
 							<span className="text-truncate">
-								{selectedItemsValue.length === total ||
-								allItemsSelectedActive
+								{selectedItemsCount === total
 									? sub(
 											Liferay.Language.get(
 												'all-selected-x-of-x-items'
@@ -241,7 +251,7 @@ function BulkActions({
 											Liferay.Language.get(
 												'x-of-x-items-selected'
 											),
-											selectedItemsValue.length,
+											selectedItemsCount,
 											total
 										)}
 							</span>

@@ -356,6 +356,59 @@ describe('FrontendDataSet', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('keeps the other items selected when an item is unchecked after Select All', async () => {
+		fetch.mockResponse(
+			JSON.stringify({
+				items: [
+					{id: 1, name: 'Blue'},
+					{id: 2, name: 'Red'},
+				],
+				lastPage: 3,
+				page: 1,
+				pageSize: 2,
+				totalCount: 5,
+			})
+		);
+
+		const onBulkActionItemClick = jest.fn();
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				id={id}
+				onBulkActionItemClick={onBulkActionItemClick}
+				selectAllExclusionsEnabled
+				selectionType="multiple"
+				showSelectAll
+				views={[{...VIEWS[0], selectAllInOneStep: true}]}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-items'));
+
+		const [blueCheckbox, redCheckbox] = screen.getAllByTitle('select-item');
+
+		await userEvent.click(blueCheckbox);
+
+		expect(blueCheckbox).not.toBeChecked();
+		expect(redCheckbox).toBeChecked();
+
+		await userEvent.click(screen.getByRole('button', {name: 'actions'}));
+		await userEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+		expect(onBulkActionItemClick).toHaveBeenCalledWith(
+			expect.objectContaining({
+				selectedData: expect.objectContaining({
+					excludedKeyValues: [1],
+					selectAll: true,
+				}),
+			})
+		);
+	});
+
 	it('shows an error when a visualization mode client extension fails to load', async () => {
 		const consoleErrorSpy = jest
 			.spyOn(console, 'error')

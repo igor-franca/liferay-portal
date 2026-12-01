@@ -364,12 +364,9 @@ const Body = ({
 	schema: ITableSchema;
 	selectionType?: 'single' | 'multiple';
 }) => {
-	const {
-		allItemsSelectedActive,
-		selectable,
-		selectedItemsKey,
-		selectedItemsValue,
-	} = useContext(FrontendDataSetContext);
+	const {selectable, selectedItemsKey, selectedItemsValue} = useContext(
+		FrontendDataSetContext
+	);
 
 	const {accessibleNameField} = schema;
 
@@ -405,7 +402,6 @@ const Body = ({
 						<Row
 							accessibleName={accessibleName}
 							active={
-								allItemsSelectedActive ||
 								!!selectedItemsValue?.find(
 									(element: any) =>
 										String(element) ===

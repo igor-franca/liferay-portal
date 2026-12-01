@@ -40,7 +40,15 @@ function ManagementBar({
 	showSelectAll,
 	total,
 }: IManagementBarProps) {
-	const {selectable, selectionType} = useContext(FrontendDataSetContext);
+	const {allItemsSelectedActive, selectable, selectionType} = useContext(
+		FrontendDataSetContext
+	);
+
+	// Every loaded item can be excluded from Select All while other items
+	// stay selected
+
+	const hasSelectedItems =
+		allItemsSelectedActive || !!selectedItemsValue.length;
 
 	const pageSelectedItemsValue = selectedItemsValue.filter((id: any) =>
 		items.some(
@@ -58,7 +66,7 @@ function ManagementBar({
 		// has no page to select, so the checkbox selects every item at once
 
 		if (selectAllInOneStep) {
-			if (selectedItemsValue.length) {
+			if (hasSelectedItems) {
 				onBulkActionsClear();
 			}
 			else {
@@ -84,7 +92,7 @@ function ManagementBar({
 	const showBulkActions =
 		selectionType === 'multiple' &&
 		!showNavBarWhenSelected &&
-		!!selectedItemsValue.length;
+		hasSelectedItems;
 
 	return (
 		<>
@@ -133,7 +141,7 @@ function ManagementBar({
 
 			<ResultsBar
 				dataLoading={dataLoading}
-				disabled={!!selectedItemsValue.length}
+				disabled={hasSelectedItems}
 				showFilters={showFilters}
 				total={total}
 			/>

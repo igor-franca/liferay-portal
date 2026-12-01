@@ -151,6 +151,7 @@ export default function ProjectTasksFDSPropsTransformer({
 			searchParam
 				? `nestedFields=${SUBTASKS_NESTED_FIELDS}`
 				: additionalAPIURLParameters,
+		selectAllExclusionsEnabled: true,
 		showSelectAll: true,
 	};
 
