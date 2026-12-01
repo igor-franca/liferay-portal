@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 import React from 'react';
 
 import '@testing-library/jest-dom';
@@ -64,11 +64,61 @@ function renderArrangeOrderPanel() {
 }
 
 describe('ArrangeOrderPanel', () => {
+	it('cancels a keyboard move with Escape', () => {
+		renderArrangeOrderPanel();
+
+		const [, title] = screen.getAllByRole('row');
+
+		const handle = within(title).getByRole('button', {
+			name: 'move-x,-position-x-of-x',
+		});
+
+		fireEvent.keyDown(handle, {key: ' '});
+		fireEvent.keyDown(handle, {key: 'ArrowDown'});
+		fireEvent.keyDown(handle, {key: 'Escape'});
+
+		expect(getRowNames()).toEqual(['Title', 'Body', 'Messages']);
+		expect(screen.getByRole('button', {name: 'save'})).toBeDisabled();
+	});
+
 	it('lists the fields and relationships in their saved order', () => {
 		renderArrangeOrderPanel();
 
 		expect(getRowNames()).toEqual(['Title', 'Body', 'Messages']);
 		expect(screen.getByRole('button', {name: 'save'})).toBeDisabled();
+	});
+
+	it('moves a row with the actions menu', () => {
+		renderArrangeOrderPanel();
+
+		const [, , , messages] = screen.getAllByRole('row');
+
+		fireEvent.click(
+			within(messages).getByRole('button', {name: 'actions-for-x'})
+		);
+		fireEvent.click(screen.getByRole('menuitem', {name: 'move-to-top'}));
+
+		expect(getRowNames()).toEqual(['Messages', 'Title', 'Body']);
+	});
+
+	it('moves a row with the keyboard', () => {
+		renderArrangeOrderPanel();
+
+		const [, title] = screen.getAllByRole('row');
+
+		const handle = within(title).getByRole('button', {
+			name: 'move-x,-position-x-of-x',
+		});
+
+		fireEvent.keyDown(handle, {key: ' '});
+
+		expect(handle).toHaveAttribute('aria-pressed', 'true');
+
+		fireEvent.keyDown(handle, {key: 'End'});
+		fireEvent.keyDown(handle, {key: ' '});
+
+		expect(getRowNames()).toEqual(['Body', 'Messages', 'Title']);
+		expect(handle).toHaveAttribute('aria-pressed', 'false');
 	});
 
 	it('saves the order after dragging a row', () => {
@@ -91,5 +141,26 @@ describe('ArrangeOrderPanel', () => {
 			'objectField#1',
 			'objectField#2',
 		]);
+	});
+
+	it('turns dragging off while searching', () => {
+		renderArrangeOrderPanel();
+
+		fireEvent.change(
+			screen.getByRole('searchbox', {
+				name: 'search-fields-and-relationships',
+			}),
+			{target: {value: 'mess'}}
+		);
+
+		expect(getRowNames()).toEqual(['Messages']);
+		expect(
+			screen.getByText(
+				'dragging-is-off-while-searching.-use-the-actions-menu,-or-clear-the-search'
+			)
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole('button', {name: 'move-x,-position-x-of-x'})
+		).toBeDisabled();
 	});
 });
