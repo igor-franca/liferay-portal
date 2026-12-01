@@ -32,6 +32,7 @@ function ManagementBar({
 	selectAllInOneStep = false,
 	selectItems,
 	selectedItems = [],
+	selectedItemsCount,
 	selectedItemsKey,
 	selectedItemsValue,
 	showFilters = true,
@@ -99,6 +100,7 @@ function ManagementBar({
 								handleCheckboxClick={handleCheckboxClick}
 								items={items}
 								selectAllInOneStep={selectAllInOneStep}
+								selectedItemsCount={selectedItemsCount}
 								selectedItemsValue={pageSelectedItemsValue}
 								total={total}
 							/>
@@ -113,6 +115,7 @@ function ManagementBar({
 						onClear={onBulkActionsClear}
 						pageSelectedItemsValue={pageSelectedItemsValue}
 						selectedItems={selectedItems}
+						selectedItemsCount={selectedItemsCount}
 						selectedItemsKey={selectedItemsKey}
 						selectedItemsValue={selectedItemsValue}
 						showSelectAll={showSelectAll}

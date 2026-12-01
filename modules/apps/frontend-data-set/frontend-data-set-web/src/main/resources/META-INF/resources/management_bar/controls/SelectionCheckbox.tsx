@@ -13,6 +13,7 @@ interface SelectionCheckboxProps {
 	handleCheckboxClick: () => void;
 	items: Array<any>;
 	selectAllInOneStep?: boolean;
+	selectedItemsCount: number;
 	selectedItemsValue: any;
 	total?: number;
 }
@@ -21,6 +22,7 @@ const SelectionCheckbox = ({
 	handleCheckboxClick,
 	items,
 	selectAllInOneStep,
+	selectedItemsCount,
 	selectedItemsValue,
 	total,
 }: SelectionCheckboxProps) => {
@@ -38,7 +40,7 @@ const SelectionCheckbox = ({
 				'clear-selection.-there-are-currently-x-of-x-x-selected'
 			),
 			selectAllInOneStep && allItemsSelectedActive
-				? String(total)
+				? String(selectedItemsCount)
 				: selectedItemsValue.length.toString(),
 			selectAllInOneStep ? String(total) : items.length.toString(),
 			Liferay.Language.get('items')
