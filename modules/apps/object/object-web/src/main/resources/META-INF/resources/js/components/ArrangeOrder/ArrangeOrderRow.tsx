@@ -32,6 +32,14 @@ interface ArrangeOrderRowProps {
 	total: number;
 }
 
+function getHierarchy({item, type}: OrderItem) {
+	if (type === 'objectRelationship') {
+		return item.reverse ? 'child' : 'parent';
+	}
+
+	return item.businessType === 'Relationship' ? 'child' : null;
+}
+
 export default function ArrangeOrderRow({
 	draggable,
 	dropTarget,
@@ -50,6 +58,8 @@ export default function ArrangeOrderRow({
 	total,
 }: ArrangeOrderRowProps) {
 	const {item, type} = orderItem;
+
+	const hierarchy = getHierarchy(orderItem);
 
 	return (
 		<tr
@@ -104,9 +114,23 @@ export default function ArrangeOrderRow({
 			</td>
 
 			<td>
-				{type === 'objectField'
-					? getObjectFieldBusinessTypeLabel(item.businessType)
-					: Liferay.Language.get('relationship')}
+				<span className="lfr-object__arrange-order-labels">
+					{type === 'objectField'
+						? getObjectFieldBusinessTypeLabel(item.businessType)
+						: Liferay.Language.get('relationship')}
+
+					{hierarchy && (
+						<ClayLabel
+							displayType={
+								hierarchy === 'child' ? 'info' : 'success'
+							}
+						>
+							{hierarchy === 'child'
+								? Liferay.Language.get('child')
+								: Liferay.Language.get('parent')}
+						</ClayLabel>
+					)}
+				</span>
 			</td>
 
 			<td>
