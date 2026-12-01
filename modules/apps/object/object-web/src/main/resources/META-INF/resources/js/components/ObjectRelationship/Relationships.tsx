@@ -18,6 +18,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 
 import {defaultFDSDataSetProps, formatActionURL} from '../../utils/fds';
 import {getEditObjectRelationshipURL} from '../../utils/url';
+import ArrangeOrder from '../ArrangeOrder/ArrangeOrder';
 import LabelRenderer from '../LabelRenderer';
 import ModalDeletionNotAllowed from '../ModalDeletionNotAllowed';
 import {deleteRelationship} from '../ViewObjectDefinitions/objectDefinitionUtil';
@@ -31,6 +32,7 @@ interface ItemData {
 	id: number;
 	reverse: boolean;
 	system?: boolean;
+	type: ObjectRelationshipType;
 }
 
 interface RelationshipsProps extends IFDSTableProps {
@@ -182,6 +184,15 @@ export default function Relationships({
 	}: FDSItem<ItemData>) {
 		return (
 			<LabelRenderer
+				description={
+					Liferay.FeatureFlags['LPD-110248'] &&
+					itemData.reverse &&
+					itemData.type !== 'manyToMany'
+						? Liferay.Language.get(
+								'also-listed-in-fields.-its-position-follows-that-field'
+							)
+						: undefined
+				}
 				onClick={() => {
 					openSidePanel({
 						url: formatActionURL(url, itemData.id),
@@ -313,6 +324,15 @@ export default function Relationships({
 
 	return (
 		<>
+			{Liferay.FeatureFlags['LPD-110248'] && (
+				<ArrangeOrder
+					fdsId={id}
+					objectDefinitionExternalReferenceCode={
+						objectDefinitionExternalReferenceCode
+					}
+				/>
+			)}
+
 			<FrontendDataSet {...frontendDataSetProps} />
 
 			{showAddModal && (
