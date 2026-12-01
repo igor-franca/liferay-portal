@@ -30,6 +30,7 @@ export interface IFrontendDataSetContext {
 		listSection?: Array<IInternalRenderer>;
 		tableCell?: Array<TRenderer>;
 	};
+	excludedItemsValue: Array<any>;
 	executeAsyncItemAction: ({
 		errorMessage,
 		method,
@@ -125,6 +126,7 @@ const FrontendDataSetContext = React.createContext({
 	allItemsSelectedActive: false,
 	applyItemInlineUpdates: () => {},
 	createInlineItem: () => {},
+	excludedItemsValue: [],
 	executeAsyncItemAction: () => {},
 	forceSortsUpdate: () => {},
 	hideManagementBarInEmptyState: false,

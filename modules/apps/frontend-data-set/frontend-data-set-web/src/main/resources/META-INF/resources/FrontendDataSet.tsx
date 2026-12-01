@@ -200,6 +200,7 @@ const FrontendDataSetContent = ({
 	saveDataSetUserConfigurationURL,
 	searchAsYouType = false,
 	searchSuggestionsEnabled = false,
+	selectAllExclusionsEnabled = false,
 	selectedItems: externalSelectedItems,
 	selectedItemsKey = 'id',
 	selectionType,
@@ -485,6 +486,14 @@ const FrontendDataSetContent = ({
 
 	const [allItemsSelectedActive, setAllItemsSelectedActive] = useState(false);
 
+	// While Select All is active, the selection is every item except the
+	// excluded ones, so it also covers the items that are not loaded. A single
+	// selection state ({mode: 'include' | 'exclude', values}) would replace
+	// allItemsSelectedActive and the selected items, but it would change what
+	// the current consumers read from the context.
+
+	const [excludedItemsValue, setExcludedItemsValue] = useState<any[]>([]);
+
 	const [selectedItems = [], setSelectedItems] = useControlledState({
 		defaultName: 'selectedItems',
 		defaultValue: defaultSelectedItems ?? undefined,
@@ -511,8 +520,19 @@ const FrontendDataSetContent = ({
 	const [totalSelectableItems, setTotalSelectableItems] = useState<number>();
 
 	const selectedItemsCount = allItemsSelectedActive
-		? totalSelectableItems ?? total
+		? (totalSelectableItems ?? total) - excludedItemsValue.length
 		: selectedItemsValue.length;
+
+	// An excluded item may not match a new search or filter, so the exclusions
+	// start over with them
+
+	const odataFiltersString = getOdataFiltersStrings(
+		globalFDSState as IConnectedFDSState
+	).join();
+
+	useEffect(() => {
+		setExcludedItemsValue([]);
+	}, [globalFDSState.search.query, odataFiltersString]);
 
 	const isMounted = useIsMounted();
 
@@ -1313,7 +1333,7 @@ const FrontendDataSetContent = ({
 			values.some((element) => String(element) === String(value));
 
 		if (allItemsSelectedActive) {
-			return true;
+			return !hasValue(excludedItemsValue);
 		}
 
 		return hasValue(selectedItemsValue);
@@ -1368,6 +1388,23 @@ const FrontendDataSetContent = ({
 			.filter(Boolean);
 
 		setSelectedItems(nextSelectedItems);
+	}
+
+	function toggleExcludedItem(value: any) {
+		const nextExcludedItemsValue = excludedItemsValue.includes(value)
+			? excludedItemsValue.filter(
+					(excludedItemValue) => excludedItemValue !== value
+				)
+			: [...excludedItemsValue, value];
+
+		if (nextExcludedItemsValue.length === (totalSelectableItems ?? total)) {
+			setAllItemsSelectedActive(false);
+			setSelectedItems([]);
+
+			return;
+		}
+
+		setExcludedItemsValue(nextExcludedItemsValue);
 	}
 
 	function highlightItems(value = []) {
@@ -1835,6 +1872,7 @@ const FrontendDataSetContent = ({
 				}}
 				onSelectAll={(value: boolean) => {
 					setAllItemsSelectedActive(value);
+					setExcludedItemsValue([]);
 				}}
 				selectAllInOneStep={activeView.selectAllInOneStep}
 				selectItems={(items: Array<any>) => {
@@ -1898,7 +1936,18 @@ const FrontendDataSetContent = ({
 							selectedItem: ISelectionFilterStateItem,
 							forceSingleSelection: boolean
 						) => {
-							if (allItemsSelectedActive) {
+							if (
+								allItemsSelectedActive &&
+								selectAllExclusionsEnabled
+							) {
+								toggleExcludedItem(
+									getObjectValueFromPath({
+										object: selectedItem,
+										path: selectedItemsKey,
+									})
+								);
+							}
+							else if (allItemsSelectedActive) {
 								setSelectedItems(
 									items.filter(
 										(item) =>
@@ -2411,6 +2460,7 @@ const FrontendDataSetContent = ({
 				createInlineItem,
 				customDataRenderers,
 				customRenderers,
+				excludedItemsValue,
 				executeAsyncItemAction,
 				forceSortsUpdate,
 				formId,
