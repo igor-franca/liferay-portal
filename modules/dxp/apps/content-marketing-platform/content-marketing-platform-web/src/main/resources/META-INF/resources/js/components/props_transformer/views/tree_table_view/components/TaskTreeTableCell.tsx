@@ -47,7 +47,12 @@ export default function TaskTreeTableCell({
 	onTaskChange: (task: ITaskItemsActionsTask) => void;
 	treeTask: TreeTask;
 }) {
-	const {allItemsSelectedActive, loadData, selectedItemsValue} = useContext(
+	const {
+		allItemsSelectedActive,
+		excludedItemsValue,
+		loadData,
+		selectedItemsValue,
+	} = useContext(
 		FrontendDataSetContext
 	);
 
@@ -100,8 +105,9 @@ export default function TaskTreeTableCell({
 				<ClayCheckbox
 					aria-label={sub(Liferay.Language.get('select-x'), title)}
 					checked={
-						allItemsSelectedActive ||
-						!!selectedItemsValue?.includes(treeTask.id)
+						allItemsSelectedActive
+							? !excludedItemsValue?.includes(treeTask.id)
+							: !!selectedItemsValue?.includes(treeTask.id)
 					}
 					onChange={() => onSelectionChange(treeTask)}
 				/>
