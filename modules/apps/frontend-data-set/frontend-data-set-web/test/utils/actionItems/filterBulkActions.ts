@@ -83,6 +83,7 @@ describe('filterBulkActions', () => {
 					query: '',
 				},
 				allItemsSelectedActive: false,
+				excludedKeyValues: [],
 				selectedItems,
 			});
 		});
@@ -111,6 +112,7 @@ describe('filterBulkActions', () => {
 					query: '',
 				},
 				allItemsSelectedActive: true,
+				excludedKeyValues: [],
 				selectedItems,
 			});
 		});
@@ -163,6 +165,7 @@ describe('filterBulkActions', () => {
 					query: '',
 				},
 				allItemsSelectedActive: false,
+				excludedKeyValues: [],
 				selectedItems,
 			});
 		});
@@ -223,6 +226,41 @@ describe('filterBulkActions', () => {
 
 			expect(original.data).toBe(originalDataReference);
 			expect(original.data).not.toHaveProperty('disabled');
+		});
+	});
+
+	describe('when items are excluded from Select All', () => {
+		it('hides only the side panel actions', () => {
+			const result = filterBulkActions({
+				allItemsSelectedActive: true,
+				bulkActions: [
+					{data: {id: 'delete'}, href: '/delete'},
+					{data: {id: 'edit'}, href: '/edit', target: 'sidePanel'},
+				],
+				globalFDSState,
+				selectAllExclusionItemsValue: [2],
+				selectedItems,
+			});
+
+			expect(result.map((bulkAction) => bulkAction.data?.id)).toEqual([
+				'delete',
+			]);
+		});
+
+		it('passes the excluded items to the isVisible callback', () => {
+			const isVisibleFn = jest.fn().mockReturnValue(true);
+
+			filterBulkActions({
+				allItemsSelectedActive: true,
+				bulkActions: [{isVisible: isVisibleFn}],
+				globalFDSState,
+				selectAllExclusionItemsValue: [2],
+				selectedItems,
+			});
+
+			expect(isVisibleFn).toHaveBeenCalledWith(
+				expect.objectContaining({excludedKeyValues: [2]})
+			);
 		});
 	});
 });
