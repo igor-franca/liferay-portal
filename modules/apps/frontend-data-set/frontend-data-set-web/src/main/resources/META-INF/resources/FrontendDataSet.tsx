@@ -1867,6 +1867,7 @@ const FrontendDataSetContent = ({
 				onSelectAll={(value: boolean) => {
 					setAllItemsSelectedActive(value);
 				}}
+				selectAllInOneStep={paginationHidden && showSelectAll}
 				selectItems={(items: Array<any>) => {
 					selectItems(items);
 				}}
