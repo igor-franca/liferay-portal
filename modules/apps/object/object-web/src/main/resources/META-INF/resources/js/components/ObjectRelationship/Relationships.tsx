@@ -18,6 +18,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 
 import {defaultFDSDataSetProps, formatActionURL} from '../../utils/fds';
 import {getEditObjectRelationshipURL} from '../../utils/url';
+import ArrangeOrder from '../ArrangeOrder/ArrangeOrder';
 import LabelRenderer from '../LabelRenderer';
 import ModalDeletionNotAllowed from '../ModalDeletionNotAllowed';
 import {deleteRelationship} from '../ViewObjectDefinitions/objectDefinitionUtil';
@@ -313,6 +314,15 @@ export default function Relationships({
 
 	return (
 		<>
+			{Liferay.FeatureFlags['LPD-110248'] && (
+				<ArrangeOrder
+					fdsId={id}
+					objectDefinitionExternalReferenceCode={
+						objectDefinitionExternalReferenceCode
+					}
+				/>
+			)}
+
 			<FrontendDataSet {...frontendDataSetProps} />
 
 			{showAddModal && (

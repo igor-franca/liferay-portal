@@ -11,6 +11,7 @@ import React, {useEffect, useState} from 'react';
 
 import {defaultFDSDataSetProps, formatActionURL} from '../../utils/fds';
 import {getObjectFieldBusinessTypeLabel} from '../../utils/getObjectFieldBusinessTypeLabel';
+import ArrangeOrder from '../ArrangeOrder/ArrangeOrder';
 import FDSSourceDataRenderer from '../FDSPropsTransformer/FDSSourceDataRenderer';
 import LabelRenderer from '../LabelRenderer';
 import ModalDeletionNotAllowed from '../ModalDeletionNotAllowed';
@@ -202,6 +203,15 @@ export default function Fields({
 
 	return (
 		<>
+			{Liferay.FeatureFlags['LPD-110248'] && (
+				<ArrangeOrder
+					fdsId={id}
+					objectDefinitionExternalReferenceCode={
+						objectDefinitionExternalReferenceCode
+					}
+				/>
+			)}
+
 			<FrontendDataSet {...frontendDataSetProps} />
 
 			{showAddFieldModal && (
