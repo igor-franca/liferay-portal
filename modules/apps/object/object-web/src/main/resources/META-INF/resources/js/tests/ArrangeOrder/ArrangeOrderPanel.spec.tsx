@@ -50,20 +50,43 @@ function getRowNames() {
 }
 
 function renderArrangeOrderPanel() {
+	const onClose = jest.fn();
 	const onSave = jest.fn(() => Promise.resolve());
 
 	render(
 		<ArrangeOrderPanel
 			objectDefinition={objectDefinition}
-			onClose={jest.fn()}
+			onClose={onClose}
 			onSave={onSave}
 		/>
 	);
 
-	return {onSave};
+	return {onClose, onSave};
 }
 
 describe('ArrangeOrderPanel', () => {
+	it('asks before discarding the moved rows', async () => {
+		const {onClose} = renderArrangeOrderPanel();
+
+		const [, , , messages] = screen.getAllByRole('row');
+
+		fireEvent.click(
+			within(messages).getByRole('button', {name: 'actions-for-x'})
+		);
+		fireEvent.click(screen.getByRole('menuitem', {name: 'move-up'}));
+
+		expect(within(messages).getByText('moved')).toBeInTheDocument();
+		expect(screen.getByText('1-item-moved')).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole('button', {name: 'cancel'}));
+
+		expect(onClose).not.toHaveBeenCalled();
+
+		fireEvent.click(await screen.findByRole('button', {name: 'discard'}));
+
+		expect(onClose).toHaveBeenCalled();
+	});
+
 	it('cancels a keyboard move with Escape', () => {
 		renderArrangeOrderPanel();
 
