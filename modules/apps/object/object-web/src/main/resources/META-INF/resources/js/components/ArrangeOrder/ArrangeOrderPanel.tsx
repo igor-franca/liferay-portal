@@ -7,6 +7,7 @@ import ClayAlert from '@clayui/alert';
 import ClayButton from '@clayui/button';
 import {SidePanel} from '@clayui/core';
 import {ClayInput} from '@clayui/form';
+import ClayModal, {useModal} from '@clayui/modal';
 import {stringUtils} from '@liferay/object-js-components-web';
 import {sub} from 'frontend-js-web';
 import React, {useEffect, useRef, useState} from 'react';
@@ -48,6 +49,11 @@ export default function ArrangeOrderPanel({
 	);
 	const [query, setQuery] = useState('');
 	const [saving, setSaving] = useState(false);
+	const [showDiscardModal, setShowDiscardModal] = useState(false);
+
+	const {observer, onClose: closeDiscardModal} = useModal({
+		onClose: () => setShowDiscardModal(false),
+	});
 
 	useEffect(() => {
 		if (focusKeyRef.current) {
@@ -160,6 +166,15 @@ export default function ArrangeOrderPanel({
 		}
 	};
 
+	const requestClose = () => {
+		if (movedKeys.size) {
+			setShowDiscardModal(true);
+		}
+		else {
+			onClose();
+		}
+	};
+
 	const normalizedQuery = query.trim().toLowerCase();
 
 	return (
@@ -170,7 +185,7 @@ export default function ArrangeOrderPanel({
 				containerRef={containerRef}
 				onOpenChange={(open) => {
 					if (!open) {
-						onClose();
+						requestClose();
 					}
 				}}
 				open
@@ -280,6 +295,7 @@ export default function ArrangeOrderPanel({
 										key={orderItem.key}
 										keyboardHelpId={KEYBOARD_HELP_ID}
 										label={label}
+										moved={movedKeys.has(orderItem.key)}
 										onDragEnd={() => {
 											setDragIndex(null);
 											setDropIndex(null);
@@ -317,9 +333,12 @@ export default function ArrangeOrderPanel({
 					</div>
 				</SidePanel.Body>
 
-				<SidePanel.Footer>
+				<SidePanel.Footer className="lfr-object__arrange-order-footer">
 					<ClayButton.Group spaced>
-						<ClayButton displayType="secondary" onClick={onClose}>
+						<ClayButton
+							displayType="secondary"
+							onClick={requestClose}
+						>
 							{Liferay.Language.get('cancel')}
 						</ClayButton>
 
@@ -336,8 +355,55 @@ export default function ArrangeOrderPanel({
 							{Liferay.Language.get('save')}
 						</ClayButton>
 					</ClayButton.Group>
+
+					{!!movedKeys.size && (
+						<span className="lfr-object__arrange-order-count">
+							{movedKeys.size === 1
+								? Liferay.Language.get('1-item-moved')
+								: sub(
+										Liferay.Language.get('x-items-moved'),
+										movedKeys.size
+									)}
+						</span>
+					)}
 				</SidePanel.Footer>
 			</SidePanel>
+
+			{showDiscardModal && (
+				<ClayModal observer={observer} status="warning">
+					<ClayModal.Header
+						closeButtonAriaLabel={Liferay.Language.get('close')}
+					>
+						{Liferay.Language.get('discard-unsaved-changes')}
+					</ClayModal.Header>
+
+					<ClayModal.Body>
+						{Liferay.Language.get(
+							'if-you-close-the-panel,-the-new-order-is-lost'
+						)}
+					</ClayModal.Body>
+
+					<ClayModal.Footer
+						last={
+							<ClayButton.Group spaced>
+								<ClayButton
+									displayType="secondary"
+									onClick={closeDiscardModal}
+								>
+									{Liferay.Language.get('keep-editing')}
+								</ClayButton>
+
+								<ClayButton
+									displayType="warning"
+									onClick={onClose}
+								>
+									{Liferay.Language.get('discard')}
+								</ClayButton>
+							</ClayButton.Group>
+						}
+					/>
+				</ClayModal>
+			)}
 		</div>
 	);
 }

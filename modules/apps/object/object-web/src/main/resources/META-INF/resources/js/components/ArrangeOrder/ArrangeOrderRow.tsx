@@ -20,6 +20,7 @@ interface ArrangeOrderRowProps {
 	grabbed: boolean;
 	keyboardHelpId: string;
 	label: string;
+	moved: boolean;
 	onDragEnd: () => void;
 	onDragOver: () => void;
 	onDragStart: () => void;
@@ -37,6 +38,7 @@ export default function ArrangeOrderRow({
 	grabbed,
 	keyboardHelpId,
 	label,
+	moved,
 	onDragEnd,
 	onDragOver,
 	onDragStart,
@@ -108,11 +110,19 @@ export default function ArrangeOrderRow({
 			</td>
 
 			<td>
-				<ClayLabel displayType={item.system ? 'info' : 'warning'}>
-					{item.system
-						? Liferay.Language.get('system')
-						: Liferay.Language.get('custom')}
-				</ClayLabel>
+				<span className="lfr-object__arrange-order-labels">
+					<ClayLabel displayType={item.system ? 'info' : 'warning'}>
+						{item.system
+							? Liferay.Language.get('system')
+							: Liferay.Language.get('custom')}
+					</ClayLabel>
+
+					{moved && (
+						<ClayLabel displayType="secondary">
+							{Liferay.Language.get('moved')}
+						</ClayLabel>
+					)}
+				</span>
 			</td>
 
 			<td>
