@@ -104,6 +104,34 @@ describe('ArrangeOrderPanel', () => {
 		expect(screen.getByRole('button', {name: 'save'})).toBeDisabled();
 	});
 
+	it('labels relationships as parent or child', () => {
+		render(
+			<ArrangeOrderPanel
+				objectDefinition={
+					{
+						...objectDefinition,
+						objectFields: [
+							{
+								businessType: 'Relationship',
+								id: 4,
+								label: {en_US: 'Forum'},
+								name: 'r_forumThreads_c_forumId',
+								priority: 1000,
+							},
+						],
+					} as unknown as ObjectDefinition
+				}
+				onClose={jest.fn()}
+				onSave={jest.fn()}
+			/>
+		);
+
+		const [, forum, messages] = screen.getAllByRole('row');
+
+		expect(within(forum).getByText('child')).toBeInTheDocument();
+		expect(within(messages).getByText('parent')).toBeInTheDocument();
+	});
+
 	it('lists the fields and relationships in their saved order', () => {
 		renderArrangeOrderPanel();
 
