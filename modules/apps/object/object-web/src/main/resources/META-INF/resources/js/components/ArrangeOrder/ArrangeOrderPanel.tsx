@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
+import ClayAlert from '@clayui/alert';
 import ClayButton from '@clayui/button';
 import {SidePanel} from '@clayui/core';
+import {ClayInput} from '@clayui/form';
 import {stringUtils} from '@liferay/object-js-components-web';
 import {sub} from 'frontend-js-web';
 import React, {useEffect, useRef, useState} from 'react';
@@ -44,6 +46,7 @@ export default function ArrangeOrderPanel({
 	const [orderItems, setOrderItems] = useState(() =>
 		getOrderItems(objectDefinition)
 	);
+	const [query, setQuery] = useState('');
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
@@ -157,6 +160,8 @@ export default function ArrangeOrderPanel({
 		}
 	};
 
+	const normalizedQuery = query.trim().toLowerCase();
+
 	return (
 		<div ref={containerRef}>
 			<SidePanel
@@ -204,6 +209,27 @@ export default function ArrangeOrderPanel({
 						)}
 					</p>
 
+					<ClayInput
+						aria-label={Liferay.Language.get(
+							'search-fields-and-relationships'
+						)}
+						onChange={(event) => setQuery(event.target.value)}
+						placeholder={Liferay.Language.get('search')}
+						type="search"
+						value={query}
+					/>
+
+					{normalizedQuery && (
+						<ClayAlert
+							className="lfr-object__arrange-order-alert"
+							displayType="warning"
+						>
+							{Liferay.Language.get(
+								'dragging-is-off-while-searching.-use-the-actions-menu,-or-clear-the-search'
+							)}
+						</ClayAlert>
+					)}
+
 					<table
 						aria-label={Liferay.Language.get(
 							'fields-and-relationships'
@@ -230,9 +256,21 @@ export default function ArrangeOrderPanel({
 							{orderItems.map((orderItem, index) => {
 								const label = getLabel(orderItem);
 
+								if (
+									normalizedQuery &&
+									!label
+										.toLowerCase()
+										.includes(normalizedQuery) &&
+									!orderItem.item.name
+										.toLowerCase()
+										.includes(normalizedQuery)
+								) {
+									return null;
+								}
+
 								return (
 									<ArrangeOrderRow
-										draggable
+										draggable={!normalizedQuery}
 										dropTarget={
 											dragIndex !== null &&
 											dropIndex === index &&

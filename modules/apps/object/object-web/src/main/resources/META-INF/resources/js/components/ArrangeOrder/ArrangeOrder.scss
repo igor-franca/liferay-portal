@@ -1,6 +1,10 @@
 @import 'atlas-custom-properties/_variables';
 
 .lfr-object__arrange-order {
+	&-alert {
+		margin-top: 16px;
+	}
+
 	&-announcement {
 		clip: rect(0, 0, 0, 0);
 		height: 1px;
