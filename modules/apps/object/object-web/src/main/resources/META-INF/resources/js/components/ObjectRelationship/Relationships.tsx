@@ -32,6 +32,7 @@ interface ItemData {
 	id: number;
 	reverse: boolean;
 	system?: boolean;
+	type: ObjectRelationshipType;
 }
 
 interface RelationshipsProps extends IFDSTableProps {
@@ -183,6 +184,15 @@ export default function Relationships({
 	}: FDSItem<ItemData>) {
 		return (
 			<LabelRenderer
+				description={
+					Liferay.FeatureFlags['LPD-110248'] &&
+					itemData.reverse &&
+					itemData.type !== 'manyToMany'
+						? Liferay.Language.get(
+								'also-listed-in-fields.-its-position-follows-that-field'
+							)
+						: undefined
+				}
 				onClick={() => {
 					openSidePanel({
 						url: formatActionURL(url, itemData.id),

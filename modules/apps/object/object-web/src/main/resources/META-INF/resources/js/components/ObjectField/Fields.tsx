@@ -76,6 +76,14 @@ export default function Fields({
 	}: FDSItem<ObjectField>) {
 		return (
 			<LabelRenderer
+				description={
+					Liferay.FeatureFlags['LPD-110248'] &&
+					itemData.businessType === 'Relationship'
+						? Liferay.Language.get(
+								'also-listed-in-relationships.-its-position-in-the-order-is-set-here'
+							)
+						: undefined
+				}
 				onClick={() => {
 					openSidePanel({
 						url: formatActionURL(url, itemData.id),
