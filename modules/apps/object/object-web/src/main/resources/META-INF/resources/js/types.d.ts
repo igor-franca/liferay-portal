@@ -304,6 +304,7 @@ interface ObjectField {
 	objectDefinitionExternalReferenceCode1: string;
 	objectFieldSettings?: ObjectFieldSetting[];
 	objectRelationshipExternalReferenceCode?: string;
+	priority?: number;
 	readOnly: ReadOnlyFieldValue;
 	readOnlyConditionExpression: string;
 	relationshipId?: number;
@@ -466,6 +467,7 @@ interface ObjectRelationship {
 	objectDefinitionId2: number;
 	readonly objectDefinitionName2: string;
 	parameterObjectFieldName?: string;
+	priority?: number;
 	reverse: boolean;
 	system?: boolean;
 	type: ObjectRelationshipType;
