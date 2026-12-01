@@ -160,6 +160,7 @@ export default function ProjectTasksFDSPropsTransformer({
 		initialPaginationDelta: 20,
 		label: Liferay.Language.get('table'),
 		name: 'treeTable',
+		selectAllInOneStep: true,
 		selectable: true,
 		showPagination: false,
 		thumbnail: 'table',
