@@ -11,7 +11,7 @@ import {OrderableTable} from 'frontend-js-components-web';
 import {sub} from 'frontend-js-web';
 import React, {useRef, useState} from 'react';
 
-import {getOrderItems} from '../../utils/arrangeOrder';
+import {getOrderItems, moveOrderItem} from '../../utils/arrangeOrder';
 import {getObjectFieldBusinessTypeLabel} from '../../utils/getObjectFieldBusinessTypeLabel';
 
 import type {OrderItem} from '../../utils/arrangeOrder';
@@ -66,6 +66,12 @@ export default function ArrangeOrderPanel({
 	const [rows, setRows] = useState(initialRows);
 	const [saving, setSaving] = useState(false);
 
+	const isFirst = ({item}: {item: Row}) => item === rows[0];
+	const isLast = ({item}: {item: Row}) => item === rows[rows.length - 1];
+
+	const move = (row: Row, toIndex: number) =>
+		setRows(moveOrderItem(rows, rows.indexOf(row), toIndex));
+
 	return (
 		<div ref={containerRef}>
 			<SidePanel
@@ -105,6 +111,31 @@ export default function ArrangeOrderPanel({
 					</p>
 
 					<OrderableTable<Row>
+						actions={[
+							{
+								isVisible: (row) => !isFirst(row),
+								label: Liferay.Language.get('move-to-top'),
+								onClick: ({item}) => move(item, 0),
+							},
+							{
+								isVisible: (row) => !isFirst(row),
+								label: Liferay.Language.get('move-up'),
+								onClick: ({item}) =>
+									move(item, rows.indexOf(item) - 1),
+							},
+							{
+								isVisible: (row) => !isLast(row),
+								label: Liferay.Language.get('move-down'),
+								onClick: ({item}) =>
+									move(item, rows.indexOf(item) + 1),
+							},
+							{
+								isVisible: (row) => !isLast(row),
+								label: Liferay.Language.get('move-to-bottom'),
+								onClick: ({item}) =>
+									move(item, rows.length - 1),
+							},
+						]}
 						fields={[
 							{
 								headingTitle: true,
