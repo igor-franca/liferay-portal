@@ -44,7 +44,7 @@ const objectDefinition = {
 
 function getRowNames() {
 	return screen
-		.getAllByRole('row')
+		.getAllByRole('row', {hidden: true})
 		.slice(1)
 		.map((row) => (row as HTMLTableRowElement).cells[1].textContent);
 }
@@ -70,6 +70,24 @@ describe('ArrangeOrderPanel', () => {
 
 		expect(getRowNames()).toEqual(['Title', 'Body', 'Messages']);
 		expect(screen.getByRole('button', {name: 'save'})).toBeDisabled();
+	});
+
+	it('moves a row with the actions menu', () => {
+		renderArrangeOrderPanel();
+
+		const [, , , messages] = screen.getAllByRole('row');
+
+		fireEvent.click(
+			within(messages).getByRole('button', {name: 'actions'})
+		);
+
+		expect(
+			screen.queryByRole('menuitem', {name: 'move-down'})
+		).not.toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole('menuitem', {name: 'move-to-top'}));
+
+		expect(getRowNames()).toEqual(['Messages', 'Title', 'Body']);
 	});
 
 	it('saves the order after moving a row', () => {
