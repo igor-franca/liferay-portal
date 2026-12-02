@@ -9,6 +9,25 @@ export type OrderItem =
 	| {item: ObjectField; key: string; type: 'objectField'}
 	| {item: ObjectRelationship; key: string; type: 'objectRelationship'};
 
+export function getMovedOrderItem<T extends OrderItem>(
+	orderItems: T[],
+	newOrderItems: T[]
+) {
+	const firstIndex = orderItems.findIndex(
+		(orderItem, index) => orderItem !== newOrderItems[index]
+	);
+
+	let lastIndex = orderItems.length - 1;
+
+	while (orderItems[lastIndex] === newOrderItems[lastIndex]) {
+		lastIndex--;
+	}
+
+	return newOrderItems[firstIndex] === orderItems[lastIndex]
+		? orderItems[lastIndex]
+		: orderItems[firstIndex];
+}
+
 export function getOrderItems({
 	objectFields = [],
 	objectRelationships = [],

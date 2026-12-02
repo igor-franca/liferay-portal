@@ -6,17 +6,22 @@
 import ClayButton from '@clayui/button';
 import {SidePanel} from '@clayui/core';
 import ClayLabel from '@clayui/label';
+import ClayModal, {useModal} from '@clayui/modal';
 import {stringUtils} from '@liferay/object-js-components-web';
 import {OrderableTable} from 'frontend-js-components-web';
 import {sub} from 'frontend-js-web';
 import React, {useRef, useState} from 'react';
 
-import {getOrderItems, moveOrderItem} from '../../utils/arrangeOrder';
+import {
+	getMovedOrderItem,
+	getOrderItems,
+	moveOrderItem,
+} from '../../utils/arrangeOrder';
 import {getObjectFieldBusinessTypeLabel} from '../../utils/getObjectFieldBusinessTypeLabel';
 
 import type {OrderItem} from '../../utils/arrangeOrder';
 
-type Row = OrderItem & {label: string; typeLabel: string};
+type Row = OrderItem & {label: string; moved?: boolean; typeLabel: string};
 
 interface ArrangeOrderPanelProps {
 	objectDefinition: ObjectDefinition;
@@ -32,9 +37,17 @@ function getSourceLabel({item}: Row) {
 
 function SourceCell({item: row}: {item: Row}) {
 	return (
-		<ClayLabel displayType={row.item.system ? 'info' : 'warning'}>
-			{getSourceLabel(row)}
-		</ClayLabel>
+		<span className="lfr-object__arrange-order-labels">
+			<ClayLabel displayType={row.item.system ? 'info' : 'warning'}>
+				{getSourceLabel(row)}
+			</ClayLabel>
+
+			{row.moved && (
+				<ClayLabel displayType="secondary">
+					{Liferay.Language.get('moved')}
+				</ClayLabel>
+			)}
+		</span>
 	);
 }
 
@@ -65,12 +78,38 @@ export default function ArrangeOrderPanel({
 	);
 	const [rows, setRows] = useState(initialRows);
 	const [saving, setSaving] = useState(false);
+	const [showDiscardModal, setShowDiscardModal] = useState(false);
+
+	const {observer, onClose: closeDiscardModal} = useModal({
+		onClose: () => setShowDiscardModal(false),
+	});
+
+	const changed = rows.some(
+		(row, index) => row.key !== initialRows[index].key
+	);
+	const movedCount = rows.filter(({moved}) => moved).length;
 
 	const isFirst = ({item}: {item: Row}) => item === rows[0];
 	const isLast = ({item}: {item: Row}) => item === rows[rows.length - 1];
 
+	const updateRows = (newRows: Row[], movedRow: Row) =>
+		setRows(
+			newRows.map((row) =>
+				row === movedRow ? {...row, moved: true} : row
+			)
+		);
+
 	const move = (row: Row, toIndex: number) =>
-		setRows(moveOrderItem(rows, rows.indexOf(row), toIndex));
+		updateRows(moveOrderItem(rows, rows.indexOf(row), toIndex), row);
+
+	const requestClose = () => {
+		if (changed) {
+			setShowDiscardModal(true);
+		}
+		else {
+			onClose();
+		}
+	};
 
 	return (
 		<div ref={containerRef}>
@@ -80,7 +119,7 @@ export default function ArrangeOrderPanel({
 				containerRef={containerRef}
 				onOpenChange={(open) => {
 					if (!open) {
-						onClose();
+						requestClose();
 					}
 				}}
 				open
@@ -161,21 +200,23 @@ export default function ArrangeOrderPanel({
 							'sorry,-no-results-were-found'
 						)}
 						noItemsTitle={Liferay.Language.get('no-results-found')}
-						onOrderChange={({items}) => setRows(items)}
+						onOrderChange={({items}) =>
+							updateRows(items, getMovedOrderItem(rows, items))
+						}
 					/>
 				</SidePanel.Body>
 
-				<SidePanel.Footer>
+				<SidePanel.Footer className="lfr-object__arrange-order-footer">
 					<ClayButton.Group spaced>
-						<ClayButton displayType="secondary" onClick={onClose}>
+						<ClayButton
+							displayType="secondary"
+							onClick={requestClose}
+						>
 							{Liferay.Language.get('cancel')}
 						</ClayButton>
 
 						<ClayButton
-							disabled={
-								saving ||
-								rows.every((row, index) => row === initialRows[index])
-							}
+							disabled={!changed || saving}
 							onClick={async () => {
 								setSaving(true);
 
@@ -187,8 +228,55 @@ export default function ArrangeOrderPanel({
 							{Liferay.Language.get('save')}
 						</ClayButton>
 					</ClayButton.Group>
+
+					{!!movedCount && (
+						<span className="lfr-object__arrange-order-count">
+							{movedCount === 1
+								? Liferay.Language.get('1-item-moved')
+								: sub(
+										Liferay.Language.get('x-items-moved'),
+										movedCount
+									)}
+						</span>
+					)}
 				</SidePanel.Footer>
 			</SidePanel>
+
+			{showDiscardModal && (
+				<ClayModal observer={observer} status="warning">
+					<ClayModal.Header
+						closeButtonAriaLabel={Liferay.Language.get('close')}
+					>
+						{Liferay.Language.get('discard-unsaved-changes')}
+					</ClayModal.Header>
+
+					<ClayModal.Body>
+						{Liferay.Language.get(
+							'if-you-close-the-panel,-the-new-order-is-lost'
+						)}
+					</ClayModal.Body>
+
+					<ClayModal.Footer
+						last={
+							<ClayButton.Group spaced>
+								<ClayButton
+									displayType="secondary"
+									onClick={closeDiscardModal}
+								>
+									{Liferay.Language.get('keep-editing')}
+								</ClayButton>
+
+								<ClayButton
+									displayType="warning"
+									onClick={onClose}
+								>
+									{Liferay.Language.get('discard')}
+								</ClayButton>
+							</ClayButton.Group>
+						}
+					/>
+				</ClayModal>
+			)}
 		</div>
 	);
 }
