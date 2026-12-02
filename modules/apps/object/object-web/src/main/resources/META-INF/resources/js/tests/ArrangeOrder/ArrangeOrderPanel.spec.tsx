@@ -65,6 +65,29 @@ function renderArrangeOrderPanel() {
 }
 
 describe('ArrangeOrderPanel', () => {
+	it('asks before discarding the moved rows', async () => {
+		const {onClose} = renderArrangeOrderPanel();
+
+		const [, , , messages] = screen.getAllByRole('row');
+
+		const handle = within(messages).getByRole('button', {name: /^drag/});
+
+		fireEvent.keyDown(handle, {key: 'Enter'});
+		fireEvent.keyDown(handle, {key: 'ArrowUp'});
+		fireEvent.keyDown(handle, {key: 'Enter'});
+
+		expect(within(messages).getByText('moved')).toBeInTheDocument();
+		expect(screen.getByText('1-item-moved')).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole('button', {name: 'cancel'}));
+
+		expect(onClose).not.toHaveBeenCalled();
+
+		fireEvent.click(await screen.findByRole('button', {name: 'discard'}));
+
+		expect(onClose).toHaveBeenCalled();
+	});
+
 	it('lists the fields and relationships in their saved order', () => {
 		renderArrangeOrderPanel();
 

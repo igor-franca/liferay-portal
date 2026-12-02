@@ -6,6 +6,7 @@
 import fetchMock from 'fetch-mock';
 
 import {
+	getMovedOrderItem,
 	getOrderItems,
 	getPriorities,
 	moveOrderItem,
@@ -29,6 +30,24 @@ function relationship(
 		type,
 	} as ObjectRelationship;
 }
+
+describe('getMovedOrderItem', () => {
+	const orderItems = getOrderItems({
+		objectFields: [field(1, 1000), field(2, 2000), field(3, 3000)],
+	});
+
+	it('finds the item moved down', () => {
+		expect(
+			getMovedOrderItem(orderItems, moveOrderItem(orderItems, 0, 2))
+		).toBe(orderItems[0]);
+	});
+
+	it('finds the item moved up', () => {
+		expect(
+			getMovedOrderItem(orderItems, moveOrderItem(orderItems, 2, 0))
+		).toBe(orderItems[2]);
+	});
+});
 
 describe('getOrderItems', () => {
 	it('leaves out the child side of a one to many relationship', () => {
