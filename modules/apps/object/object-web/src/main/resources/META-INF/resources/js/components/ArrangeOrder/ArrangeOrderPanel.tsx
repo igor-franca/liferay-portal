@@ -8,7 +8,7 @@ import {SidePanel} from '@clayui/core';
 import ClayLabel from '@clayui/label';
 import ClayModal, {useModal} from '@clayui/modal';
 import {stringUtils} from '@liferay/object-js-components-web';
-import {OrderableTable} from 'frontend-js-components-web';
+import {Highlight, OrderableTable} from 'frontend-js-components-web';
 import {sub} from 'frontend-js-web';
 import React, {useRef, useState} from 'react';
 
@@ -29,6 +29,14 @@ interface ArrangeOrderPanelProps {
 	onSave: (keys: string[]) => Promise<void>;
 }
 
+function getHierarchy({item, type}: Row) {
+	if (type === 'objectRelationship') {
+		return item.reverse ? 'child' : 'parent';
+	}
+
+	return item.businessType === 'Relationship' ? 'child' : null;
+}
+
 function getSourceLabel({item}: Row) {
 	return item.system
 		? Liferay.Language.get('system')
@@ -45,6 +53,26 @@ function SourceCell({item: row}: {item: Row}) {
 			{row.moved && (
 				<ClayLabel displayType="secondary">
 					{Liferay.Language.get('moved')}
+				</ClayLabel>
+			)}
+		</span>
+	);
+}
+
+function TypeCell({item: row, query}: {item: Row; query: string}) {
+	const hierarchy = getHierarchy(row);
+
+	return (
+		<span className="lfr-object__arrange-order-labels">
+			<Highlight query={query} text={row.typeLabel} />
+
+			{hierarchy && (
+				<ClayLabel
+					displayType={hierarchy === 'child' ? 'info' : 'success'}
+				>
+					{hierarchy === 'child'
+						? Liferay.Language.get('child')
+						: Liferay.Language.get('parent')}
 				</ClayLabel>
 			)}
 		</span>
@@ -182,6 +210,10 @@ export default function ArrangeOrderPanel({
 								name: 'label',
 							},
 							{
+								contentRenderer: {
+									component: TypeCell,
+									textMatch: ({typeLabel}) => typeLabel,
+								},
 								label: Liferay.Language.get('type'),
 								name: 'typeLabel',
 							},
