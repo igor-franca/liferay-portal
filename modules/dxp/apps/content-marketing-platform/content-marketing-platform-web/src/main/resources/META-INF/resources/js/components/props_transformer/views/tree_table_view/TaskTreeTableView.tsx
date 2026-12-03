@@ -105,6 +105,7 @@ export default function TaskTreeTableView({
 		loadMore,
 		loadSubtasks,
 		onExpandedChange,
+		reloadedItems,
 		treeTasks,
 		updateTask,
 	} = useTaskTree({
@@ -118,7 +119,8 @@ export default function TaskTreeTableView({
 	});
 
 	// Select All also selects the subtasks of the collapsed tasks, which are
-	// not in the data set items. The flat list already counts every match.
+	// not in the data set items. The flat list already counts every match. Only
+	// a reload from the data set can change the count.
 
 	useEffect(() => {
 		if (flat) {
@@ -136,7 +138,7 @@ export default function TaskTreeTableView({
 		return () => {
 			ignore = true;
 		};
-	}, [apiURL, flat, items, updateTotalSelectableItems]);
+	}, [apiURL, flat, reloadedItems, updateTotalSelectableItems]);
 
 	useEffect(() => {
 		if (!flat) {

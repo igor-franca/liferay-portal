@@ -122,6 +122,11 @@ export default function useTaskTree({
 }) {
 	const [expandedKeys, setExpandedKeys] = useState(new Set<Key>());
 
+	// The items the data set set itself, like after a reload, a sort, or a
+	// filter, as opposed to the ones setDataSetItems set.
+
+	const [reloadedItems, setReloadedItems] = useState(items);
+
 	const dataSetRef = useRef({items, total});
 
 	// This holds a key for the items setDataSetItems last set, like "1,2,5".
@@ -290,6 +295,12 @@ export default function useTaskTree({
 		dataSetRef.current = {items, total};
 	}, [items, total]);
 
+	useEffect(() => {
+		if (getTaskIdsKey(items) !== lastSetTaskIdsKeyRef.current) {
+			setReloadedItems(items);
+		}
+	}, [items]);
+
 	// Reload the subtasks of the expanded tasks when the data set replaces the
 	// items, like after a reload, a sort, or a filter. Without it, the expanded
 	// tasks would show no subtasks, since the new items only have the first
@@ -342,6 +353,7 @@ export default function useTaskTree({
 		loadMore,
 		loadSubtasks,
 		onExpandedChange,
+		reloadedItems,
 		treeTasks,
 		updateTask,
 	};
