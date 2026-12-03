@@ -250,6 +250,30 @@ describe('useTaskTree', () => {
 		expect(getTaskIds(result.current.treeTasks[0].children)).toEqual([3]);
 	});
 
+	it('changes the reloaded items only when the data set replaces the items', async () => {
+		const task = createTask(1);
+
+		mockSubtasks(createTask(2, 'Subtask 2', 1));
+
+		const {applyDataSetItems, rerender, result} = renderTaskTree({
+			items: [task],
+		});
+
+		const reloadedItems = result.current.reloadedItems;
+
+		await act(() => result.current.loadSubtasks(task));
+
+		applyDataSetItems();
+
+		expect(result.current.reloadedItems).toBe(reloadedItems);
+
+		const newItems = [createTask(1), createTask(3)];
+
+		rerender({items: newItems});
+
+		expect(result.current.reloadedItems).toBe(newItems);
+	});
+
 	it('removes the subtasks of a collapsed task from the data set items', async () => {
 		const task = createTask(1);
 
