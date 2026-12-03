@@ -11,6 +11,7 @@ import React, {useEffect, useState} from 'react';
 
 import {defaultFDSDataSetProps, formatActionURL} from '../../utils/fds';
 import {getObjectFieldBusinessTypeLabel} from '../../utils/getObjectFieldBusinessTypeLabel';
+import ArrangeOrder from '../ArrangeOrder/ArrangeOrder';
 import FDSSourceDataRenderer from '../FDSPropsTransformer/FDSSourceDataRenderer';
 import LabelRenderer from '../LabelRenderer';
 import ModalDeletionNotAllowed from '../ModalDeletionNotAllowed';
@@ -75,6 +76,14 @@ export default function Fields({
 	}: FDSItem<ObjectField>) {
 		return (
 			<LabelRenderer
+				description={
+					Liferay.FeatureFlags['LPD-110248'] &&
+					itemData.businessType === 'Relationship'
+						? Liferay.Language.get(
+								'also-listed-in-relationships.-its-position-in-the-order-is-set-here'
+							)
+						: undefined
+				}
 				onClick={() => {
 					openSidePanel({
 						url: formatActionURL(url, itemData.id),
@@ -202,6 +211,15 @@ export default function Fields({
 
 	return (
 		<>
+			{Liferay.FeatureFlags['LPD-110248'] && (
+				<ArrangeOrder
+					fdsId={id}
+					objectDefinitionExternalReferenceCode={
+						objectDefinitionExternalReferenceCode
+					}
+				/>
+			)}
+
 			<FrontendDataSet {...frontendDataSetProps} />
 
 			{showAddFieldModal && (

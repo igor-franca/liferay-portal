@@ -1,0 +1,25 @@
+@import 'atlas-custom-properties/_variables';
+
+.lfr-object__arrange-order {
+	&-count {
+		color: $secondary;
+		margin-left: auto;
+	}
+
+	&-footer {
+		align-items: center;
+		display: flex;
+	}
+
+	&-labels {
+		align-items: center;
+		display: inline-flex;
+		gap: 8px;
+	}
+
+	&-toolbar {
+		display: flex;
+		justify-content: flex-end;
+		padding: 16px 16px 0;
+	}
+}

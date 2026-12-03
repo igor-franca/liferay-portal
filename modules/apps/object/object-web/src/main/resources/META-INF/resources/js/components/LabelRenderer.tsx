@@ -7,20 +7,27 @@ import ClayIcon from '@clayui/icon';
 import React from 'react';
 
 interface IProps {
+	description?: string;
 	onClick: () => void;
 	value: LocalizedValue<string>;
 }
 
-export default function LabelRenderer({onClick, value}: IProps) {
+export default function LabelRenderer({description, onClick, value}: IProps) {
 	return (
-		<div className="table-list-title">
-			<a href="#" onClick={onClick}>
-				{Object.keys(value).length !== 0 ? (
-					(value as string)
-				) : (
-					<ClayIcon symbol="view" />
-				)}
-			</a>
-		</div>
+		<>
+			<div className="table-list-title">
+				<a href="#" onClick={onClick}>
+					{Object.keys(value).length !== 0 ? (
+						(value as string)
+					) : (
+						<ClayIcon symbol="view" />
+					)}
+				</a>
+			</div>
+
+			{description && (
+				<div className="table-list-text">{description}</div>
+			)}
+		</>
 	);
 }
