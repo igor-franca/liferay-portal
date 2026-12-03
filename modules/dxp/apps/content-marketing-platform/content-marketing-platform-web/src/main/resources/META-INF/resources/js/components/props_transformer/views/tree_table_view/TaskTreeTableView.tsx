@@ -15,8 +15,9 @@ import {
 	FrontendDataSetContext,
 	IItemsActions,
 } from '@liferay/frontend-data-set-web';
-import React, {useContext, useMemo} from 'react';
+import React, {useContext, useEffect, useMemo} from 'react';
 
+import {getTasksCount} from '../../../../utils/api';
 import {ITask} from '../../../../utils/types';
 import TaskTreeTableCell, {ColumnKey} from './components/TaskTreeTableCell';
 import useInfiniteScroll from './hooks/useInfiniteScroll';
@@ -89,6 +90,7 @@ export default function TaskTreeTableView({
 		sorts,
 		total,
 		updateDataSetItems,
+		updateTotalSelectableItems,
 	} = useContext(FrontendDataSetContext);
 
 	const flat =
@@ -103,6 +105,7 @@ export default function TaskTreeTableView({
 		loadMore,
 		loadSubtasks,
 		onExpandedChange,
+		reloadedItems,
 		treeTasks,
 		updateTask,
 	} = useTaskTree({
@@ -114,6 +117,34 @@ export default function TaskTreeTableView({
 		total: total ?? 0,
 		updateDataSetItems,
 	});
+
+	// Select All also selects the subtasks of the collapsed tasks, which are
+	// not in the data set items. The flat list already counts every match. Only
+	// a reload from the data set can change the count.
+
+	useEffect(() => {
+		if (flat) {
+			return;
+		}
+
+		let ignore = false;
+
+		getTasksCount(apiURL!).then((tasksCount) => {
+			if (!ignore) {
+				updateTotalSelectableItems(tasksCount);
+			}
+		});
+
+		return () => {
+			ignore = true;
+		};
+	}, [apiURL, flat, reloadedItems, updateTotalSelectableItems]);
+
+	useEffect(() => {
+		if (!flat) {
+			return () => updateTotalSelectableItems(undefined);
+		}
+	}, [flat, updateTotalSelectableItems]);
 
 	const {loading, sentinelRef} = useInfiniteScroll({
 		hasMore,
