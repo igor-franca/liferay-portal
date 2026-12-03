@@ -595,10 +595,10 @@ const Main = ({
 
 		onFocus(event);
 
-		uploadFileEntry(event, getFileEntry(currentValue)?.uuid ?? '');
+		uploadFileEntry(event, getFileEntry(currentValue));
 	};
 
-	const uploadFileEntry = (event, oldFileEntryUuid) => {
+	const uploadFileEntry = (event, oldFileEntry) => {
 		const file = event.target.files[0];
 
 		if (isExceededUploadRequestSizeLimit(file.size)) {
@@ -655,7 +655,9 @@ const Main = ({
 		request.send(
 			convertToFormData({
 				[`${portletNamespace}file`]: file,
-				[`${portletNamespace}oldFileEntryUuid`]: oldFileEntryUuid,
+				[`${portletNamespace}groupId`]: oldFileEntry?.groupId ?? 0,
+				[`${portletNamespace}oldFileEntryUuid`]:
+					oldFileEntry?.uuid ?? '',
 			})
 		);
 	};
