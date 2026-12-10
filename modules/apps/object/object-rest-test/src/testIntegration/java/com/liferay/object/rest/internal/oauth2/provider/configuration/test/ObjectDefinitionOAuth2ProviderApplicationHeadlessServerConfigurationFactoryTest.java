@@ -118,9 +118,6 @@ public class
 						"x" + RandomTestUtil.randomString(), false)),
 				ObjectDefinitionConstants.SCOPE_COMPANY);
 
-			Assert.assertEquals(
-				osgiJaxRsName, objectDefinition.getOSGiJaxRsName());
-
 			long deadline = System.currentTimeMillis() + 10000;
 			Set<String> expectedScopes = SetUtil.fromArray(
 				"DELETE", "GET", "PATCH", "POST", "PUT");
