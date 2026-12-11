@@ -100,7 +100,9 @@ public class ObjectDefinitionsFieldsDisplayContextTest {
 		return httpServletRequest;
 	}
 
-	private List<String> _getTargets(boolean updatePermission)
+	private ModelResourcePermission<ObjectDefinition>
+			_getObjectDefinitionModelResourcePermission(
+				boolean updatePermission)
 		throws Exception {
 
 		ModelResourcePermission<ObjectDefinition>
@@ -115,13 +117,20 @@ public class ObjectDefinitionsFieldsDisplayContextTest {
 			updatePermission
 		);
 
+		return objectDefinitionModelResourcePermission;
+	}
+
+	private List<String> _getTargets(boolean updatePermission)
+		throws Exception {
+
 		ObjectDefinitionsFieldsDisplayContext
 			objectDefinitionsFieldsDisplayContext =
 				new ObjectDefinitionsFieldsDisplayContext(
 					Mockito.mock(DepotEntryLocalService.class),
 					_getHttpServletRequest(),
 					Mockito.mock(ListTypeDefinitionService.class),
-					objectDefinitionModelResourcePermission,
+					_getObjectDefinitionModelResourcePermission(
+						updatePermission),
 					Mockito.mock(ObjectFieldBusinessTypeRegistry.class),
 					Mockito.mock(ObjectFolderLocalService.class));
 
