@@ -8,7 +8,13 @@
 import fetchMock from 'fetch-mock';
 
 import '@testing-library/jest-dom';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from '@testing-library/react';
 import React from 'react';
 
 import {ModalAddObjectField} from '../../components/ObjectField/ModalAddObjectField';
@@ -52,6 +58,8 @@ const renderComponent = () => {
 
 describe('The ModalAddObjectField', () => {
 	afterEach(() => {
+		Liferay.FeatureFlags['LPD-110248'] = false;
+
 		fetchMock.hardReset();
 		jest.restoreAllMocks();
 	});
@@ -97,5 +105,26 @@ describe('The ModalAddObjectField', () => {
 				'an-object-definition-can-only-have-one-assignee-field'
 			)
 		).toBeVisible();
+	});
+
+	it('tells users that new fields go to the end of the order', async () => {
+		renderComponent();
+
+		expect(await screen.findByText('new-field')).toBeInTheDocument();
+		expect(
+			screen.queryByText('new-items-are-added-at-the-end-of-the-order')
+		).not.toBeInTheDocument();
+
+		cleanup();
+
+		Liferay.FeatureFlags['LPD-110248'] = true;
+
+		renderComponent();
+
+		expect(
+			await screen.findByText(
+				'new-items-are-added-at-the-end-of-the-order'
+			)
+		).toBeInTheDocument();
 	});
 });

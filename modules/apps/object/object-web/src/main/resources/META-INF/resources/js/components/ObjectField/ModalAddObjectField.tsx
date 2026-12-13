@@ -249,6 +249,14 @@ export function ModalAddObjectField({
 								/>
 							)}
 						</ClayForm>
+
+						{Liferay.FeatureFlags['LPD-110248'] && (
+							<ClayForm.Text>
+								{Liferay.Language.get(
+									'new-items-are-added-at-the-end-of-the-order'
+								)}
+							</ClayForm.Text>
+						)}
 					</ClayModal.Body>
 
 					<ClayModal.Footer
