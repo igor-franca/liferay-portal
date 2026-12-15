@@ -29,6 +29,7 @@ function ManagementBar({
 	items,
 	onBulkActionsClear,
 	onSelectAll,
+	selectAllExclusionItemsValue,
 	selectAllInOneStep = false,
 	selectItems,
 	selectedItems = [],
@@ -99,6 +100,9 @@ function ManagementBar({
 							<SelectionCheckbox
 								handleCheckboxClick={handleCheckboxClick}
 								items={items}
+								selectAllExclusionItemsValue={
+									selectAllExclusionItemsValue
+								}
 								selectAllInOneStep={selectAllInOneStep}
 								selectedItemsCount={selectedItemsCount}
 								selectedItemsValue={pageSelectedItemsValue}
@@ -114,6 +118,9 @@ function ManagementBar({
 						items={items}
 						onClear={onBulkActionsClear}
 						pageSelectedItemsValue={pageSelectedItemsValue}
+						selectAllExclusionItemsValue={
+							selectAllExclusionItemsValue
+						}
 						selectedItems={selectedItems}
 						selectedItemsCount={selectedItemsCount}
 						selectedItemsKey={selectedItemsKey}

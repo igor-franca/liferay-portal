@@ -12,6 +12,7 @@ import FrontendDataSetContext from '../../FrontendDataSetContext';
 interface SelectionCheckboxProps {
 	handleCheckboxClick: () => void;
 	items: Array<any>;
+	selectAllExclusionItemsValue: Array<any>;
 	selectAllInOneStep?: boolean;
 	selectedItemsCount: number;
 	selectedItemsValue: any;
@@ -21,6 +22,7 @@ interface SelectionCheckboxProps {
 const SelectionCheckbox = ({
 	handleCheckboxClick,
 	items,
+	selectAllExclusionItemsValue,
 	selectAllInOneStep,
 	selectedItemsCount,
 	selectedItemsValue,
@@ -58,8 +60,10 @@ const SelectionCheckbox = ({
 				aria-labelledby="itemsSelectorLabel"
 				checked={allItemsSelectedActive || !!selectedItemsValue.length}
 				indeterminate={
-					!!selectedItemsValue.length &&
-					items.length !== selectedItemsValue.length
+					allItemsSelectedActive
+						? !!selectAllExclusionItemsValue.length
+						: !!selectedItemsValue.length &&
+							items.length !== selectedItemsValue.length
 				}
 				name="items-selector"
 				onChange={handleCheckboxClick}

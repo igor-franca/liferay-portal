@@ -160,6 +160,9 @@ const getSnapshotByERC = (
 		.flatMap((group: ISnapshots) => group.items)
 		.find((snapshot: ISnapshot) => snapshot.erc === erc);
 
+const hasItemValue = (values: Array<any>, value: any) =>
+	values.some((element) => String(element) === String(value));
+
 const FrontendDataSetContent = ({
 	actionParameterName,
 	additionalAPIURLParameters: initialAdditionalAPIURLParameters,
@@ -203,6 +206,7 @@ const FrontendDataSetContent = ({
 	saveDataSetUserConfigurationURL,
 	searchAsYouType = false,
 	searchSuggestionsEnabled = false,
+	selectAllExclusionsEnabled = false,
 	selectedItems: externalSelectedItems,
 	selectedItemsKey = 'id',
 	selectionType,
@@ -488,6 +492,9 @@ const FrontendDataSetContent = ({
 
 	const [allItemsSelectedActive, setAllItemsSelectedActive] = useState(false);
 
+	const [selectAllExclusionItemsValue, setSelectAllExclusionItemsValue] =
+		useState<any[]>([]);
+
 	const [selectedItems = [], setSelectedItems] = useControlledState({
 		defaultName: 'selectedItems',
 		defaultValue: defaultSelectedItems ?? undefined,
@@ -512,7 +519,7 @@ const FrontendDataSetContent = ({
 	const [totalSelectableItems, setTotalSelectableItems] = useState<number>();
 
 	const selectedItemsCount = allItemsSelectedActive
-		? totalSelectableItems ?? total
+		? (totalSelectableItems ?? total) - selectAllExclusionItemsValue.length
 		: selectedItemsValue.length;
 
 	const isMounted = useIsMounted();
@@ -1322,14 +1329,11 @@ const FrontendDataSetContent = ({
 	}
 
 	function isItemSelected(value: any) {
-		const hasValue = (values: Array<any>) =>
-			values.some((element) => String(element) === String(value));
-
 		if (allItemsSelectedActive) {
-			return true;
+			return !hasItemValue(selectAllExclusionItemsValue, value);
 		}
 
-		return hasValue(selectedItemsValue);
+		return hasItemValue(selectedItemsValue, value);
 	}
 
 	function selectItems(
@@ -1390,6 +1394,30 @@ const FrontendDataSetContent = ({
 			.filter(Boolean);
 
 		setSelectedItems(nextSelectedItems);
+	}
+
+	function toggleSelectAllExclusionItem(value: any) {
+		const nextSelectAllExclusionItemsValue = hasItemValue(
+			selectAllExclusionItemsValue,
+			value
+		)
+			? selectAllExclusionItemsValue.filter(
+					(selectAllExclusionItemValue) =>
+						String(selectAllExclusionItemValue) !== String(value)
+				)
+			: [...selectAllExclusionItemsValue, value];
+
+		if (
+			nextSelectAllExclusionItemsValue.length ===
+			(totalSelectableItems ?? total)
+		) {
+			setAllItemsSelectedActive(false);
+			setSelectedItems([]);
+
+			return;
+		}
+
+		setSelectAllExclusionItemsValue(nextSelectAllExclusionItemsValue);
 	}
 
 	function highlightItems(value = []) {
@@ -1883,7 +1911,9 @@ const FrontendDataSetContent = ({
 				}}
 				onSelectAll={(value: boolean) => {
 					setAllItemsSelectedActive(value);
+					setSelectAllExclusionItemsValue([]);
 				}}
+				selectAllExclusionItemsValue={selectAllExclusionItemsValue}
 				selectAllInOneStep={paginationHidden && showSelectAll}
 				selectItems={(items: Array<any>) => {
 					selectItems(items);
@@ -1935,6 +1965,15 @@ const FrontendDataSetContent = ({
 					value={selectedItemsValue.join(',')}
 				/>
 
+				{allItemsSelectedActive && selectAllExclusionsEnabled && (
+					<input
+						name={`${namespace || id + '_'}excludedKeyValues`}
+						readOnly
+						type="hidden"
+						value={selectAllExclusionItemsValue.join(',')}
+					/>
+				)}
+
 				{items?.length ||
 				overrideEmptyResultView ||
 				inlineAddingSettings ? (
@@ -1948,7 +1987,18 @@ const FrontendDataSetContent = ({
 								selectedItem: ISelectionFilterStateItem,
 								forceSingleSelection: boolean
 							) => {
-								if (allItemsSelectedActive) {
+								if (
+									allItemsSelectedActive &&
+									selectAllExclusionsEnabled
+								) {
+									toggleSelectAllExclusionItem(
+										getObjectValueFromPath({
+											object: selectedItem,
+											path: selectedItemsKey,
+										})
+									);
+								}
+								else if (allItemsSelectedActive) {
 									setSelectedItems(
 										items.filter(
 											(item) =>
