@@ -11,6 +11,8 @@ import {sub} from 'frontend-js-web';
 
 import {getTasksByParentTaskIds} from './api';
 
+type SelectedData = IBulkActionFDSData & {selectedItemsCount: number};
+
 type Task = {embedded: {id: number; scopeKey: string}};
 
 let countingTasks = false;
@@ -60,12 +62,10 @@ async function getCount(tasks: Task[]) {
 	return allTaskIds.size;
 }
 
-async function getTitle(selectedData: IBulkActionFDSData) {
-	if (selectedData.selectAll) {
-		return Liferay.Language.get('delete-all-tasks');
-	}
-
-	const count = await getCount(selectedData.items ?? []);
+async function getTitle(selectedData: SelectedData) {
+	const count = selectedData.selectAll
+		? selectedData.selectedItemsCount
+		: await getCount(selectedData.items ?? []);
 
 	if (count > 1) {
 		return sub(Liferay.Language.get('delete-x-tasks'), [count]);
@@ -81,7 +81,7 @@ export default async function deleteTasksBulkAction({
 }: {
 	apiURL: string;
 	dataSetId: string;
-	selectedData: IBulkActionFDSData;
+	selectedData: SelectedData;
 }) {
 	if (countingTasks) {
 		return;
