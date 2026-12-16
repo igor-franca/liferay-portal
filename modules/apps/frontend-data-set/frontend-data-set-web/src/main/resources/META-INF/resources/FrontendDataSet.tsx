@@ -1321,6 +1321,16 @@ const FrontendDataSetContent = ({
 		setSelectedItems(newSelectedItems);
 	}
 
+	function isItemSelected(value: any) {
+		return (
+			allItemsSelectedActive ||
+			selectedItemsValue.some(
+				(selectedItemValue) =>
+					String(selectedItemValue) === String(value)
+			)
+		);
+	}
+
 	function selectItems(
 		value: any,
 		forceSingleSelection = false,
@@ -2464,6 +2474,7 @@ const FrontendDataSetContent = ({
 				infoPanelOpen,
 				inlineAddingSettings,
 				inlineEditingSettings,
+				isItemSelected,
 				itemsActions,
 				itemsChanges,
 				loadData: refreshData,
