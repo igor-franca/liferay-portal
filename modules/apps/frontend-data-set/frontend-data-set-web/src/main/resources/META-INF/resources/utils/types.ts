@@ -447,6 +447,7 @@ export interface IManagementBarProps {
 	pageSelectedItemsValue?: Array<any>;
 	selectItems: (value: any) => void;
 	selectedItems?: Array<any>;
+	selectedItemsCount: number;
 	selectedItemsKey: string;
 	selectedItemsValue: Array<any>;
 	selectionType?: 'multiple' | 'single';
