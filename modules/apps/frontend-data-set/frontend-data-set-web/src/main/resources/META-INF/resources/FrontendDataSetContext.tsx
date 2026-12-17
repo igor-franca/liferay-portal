@@ -61,6 +61,7 @@ export interface IFrontendDataSetContext {
 		defaultBodyContent?: object;
 	};
 	inlineEditingSettings?: IInlineEditingSettings;
+	isItemSelected: (value: any) => boolean;
 	itemsActions?: Array<IItemsActions>;
 	itemsChanges?: {[key: string]: any};
 	loadData: Function;
@@ -121,6 +122,7 @@ export interface IFrontendDataSetContext {
 	}: IDataSetData) => void;
 	updateFilters: IConfigInURLUpdaterThunk<EConfigInURLKeys.ACTIVE_FILTERS>;
 	updateItem: Function;
+	updateTotalSelectableItems: (totalSelectableItems?: number) => void;
 	updateUserConfiguration: (
 		configuration: IUserConfiguration
 	) => Promise<void>;
@@ -137,6 +139,7 @@ const FrontendDataSetContext = React.createContext({
 	hideManagementBarInEmptyState: false,
 	highlightItems: () => {},
 	id: '',
+	isItemSelected: () => false,
 	loadData: () => {},
 	onActionDropdownItemClick: () => {},
 	onBulkActionItemClick: () => {},
@@ -158,6 +161,7 @@ const FrontendDataSetContext = React.createContext({
 	updateAdditionalAPIURLParameters: () => {},
 	updateDataSetItems: () => {},
 	updateItem: () => {},
+	updateTotalSelectableItems: () => {},
 } as unknown as IFrontendDataSetContext);
 
 export default FrontendDataSetContext;
