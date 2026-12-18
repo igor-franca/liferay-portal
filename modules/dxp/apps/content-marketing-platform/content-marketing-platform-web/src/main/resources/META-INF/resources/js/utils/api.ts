@@ -144,6 +144,51 @@ export async function getTasks({
 	);
 }
 
+export async function getTasksByIds({
+	apiURL,
+	filters = [],
+	search,
+	taskIds,
+}: {
+	apiURL: string;
+	filters?: string[];
+	search?: string;
+	taskIds: number[];
+}) {
+	const url = new URL(
+		Liferay.ThemeDisplay.getPortalURL() +
+			Liferay.ThemeDisplay.getPathContext() +
+			apiURL
+	);
+
+	url.searchParams.set(
+		'fields',
+		'embedded.id,embedded.r_cmpTaskToCMPTasks_c_cmpTaskId'
+	);
+	url.searchParams.set(
+		'filter',
+		[
+			url.searchParams.get('filter'),
+			...filters,
+			`entryClassPK in (${taskIds.join(', ')})`,
+		]
+			.filter(Boolean)
+			.join(' and ')
+	);
+	url.searchParams.set('nestedFields', 'embedded');
+	url.searchParams.set('pageSize', '-1');
+
+	if (search) {
+		url.searchParams.set('search', search);
+	}
+
+	return await ApiHelper.get<{
+		items: Array<{
+			embedded: {id: number; r_cmpTaskToCMPTasks_c_cmpTaskId?: number};
+		}>;
+	}>(url.toString());
+}
+
 export async function getTasksByParentTaskIds({
 	scopeKey,
 	taskIds,
@@ -160,6 +205,21 @@ export async function getTasksByParentTaskIds({
 			pageSize: '-1',
 		})}`
 	);
+}
+
+export async function getTasksCount(apiURL: string) {
+	const url = new URL(
+		Liferay.ThemeDisplay.getPortalURL() +
+			Liferay.ThemeDisplay.getPathContext() +
+			apiURL
+	);
+
+	url.searchParams.delete('nestedFields');
+	url.searchParams.set('pageSize', '1');
+
+	const {data} = await ApiHelper.get<{totalCount: number}>(url.toString());
+
+	return data?.totalCount;
 }
 
 export async function getUserAccount(id: string) {

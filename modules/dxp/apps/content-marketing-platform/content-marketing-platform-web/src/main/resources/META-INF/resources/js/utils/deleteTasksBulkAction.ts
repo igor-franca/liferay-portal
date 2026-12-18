@@ -9,11 +9,32 @@ import {
 } from '@liferay/site-cms-site-initializer';
 import {sub} from 'frontend-js-web';
 
-import {getTasksByParentTaskIds} from './api';
-
-type Task = {embedded: {id: number; scopeKey: string}};
+import {getTasksByIds, getTasksByParentTaskIds} from './api';
 
 let countingTasks = false;
+
+async function addParentTaskIds(
+	apiURL: string,
+	excludedTaskIds: Set<number>,
+	taskIds: number[]
+) {
+	const {data} = await getTasksByIds({apiURL, taskIds});
+
+	const parentTaskIds = (data?.items ?? [])
+		.map(({embedded}) => embedded.r_cmpTaskToCMPTasks_c_cmpTaskId)
+		.filter(
+			(parentTaskId): parentTaskId is number =>
+				!!parentTaskId && !excludedTaskIds.has(parentTaskId)
+		);
+
+	if (!parentTaskIds.length) {
+		return;
+	}
+
+	parentTaskIds.forEach((parentTaskId) => excludedTaskIds.add(parentTaskId));
+
+	await addParentTaskIds(apiURL, excludedTaskIds, parentTaskIds);
+}
 
 async function addSubtaskIds(
 	allTaskIds: Set<number>,
@@ -35,7 +56,58 @@ async function addSubtaskIds(
 	await addSubtaskIds(allTaskIds, scopeKey, subtaskIds);
 }
 
-async function getCount(tasks: Task[]) {
+async function excludeParentTasks(
+	apiURL: string,
+	selectedData: IBulkActionFDSData
+): Promise<IBulkActionFDSData> {
+	const {
+		excludedKeyValues = [],
+		filters = [],
+		searchQuery,
+		selectedItemsCount = 0,
+	} = selectedData;
+
+	if (!excludedKeyValues.length) {
+		return selectedData;
+	}
+
+	const taskIds: number[] = [...excludedKeyValues];
+
+	const excludedTaskIds = new Set(taskIds);
+
+	await addParentTaskIds(apiURL, excludedTaskIds, taskIds);
+
+	const parentTaskIds = [...excludedTaskIds].filter(
+		(excludedTaskId) => !taskIds.includes(excludedTaskId)
+	);
+
+	if (!parentTaskIds.length) {
+		return selectedData;
+	}
+
+	const {data} = await getTasksByIds({
+		apiURL,
+		filters: filters.map(({odataFilterString}) => odataFilterString),
+		search: searchQuery,
+		taskIds: parentTaskIds,
+	});
+
+	return {
+		...selectedData,
+		excludedKeyValues: [...excludedTaskIds],
+		selectedItemsCount: selectedItemsCount - (data?.items.length ?? 0),
+	};
+}
+
+async function getCount({
+	items: tasks = [],
+	selectAll,
+	selectedItemsCount = 0,
+}: IBulkActionFDSData) {
+	if (selectAll) {
+		return selectedItemsCount;
+	}
+
 	const allTaskIds = new Set(tasks.map(({embedded}) => embedded.id));
 
 	if (!Liferay.FeatureFlags['LPD-107678']) {
@@ -61,11 +133,7 @@ async function getCount(tasks: Task[]) {
 }
 
 async function getTitle(selectedData: IBulkActionFDSData) {
-	if (selectedData.selectAll) {
-		return Liferay.Language.get('delete-all-tasks');
-	}
-
-	const count = await getCount(selectedData.items ?? []);
+	const count = await getCount(selectedData);
 
 	if (count > 1) {
 		return sub(Liferay.Language.get('delete-x-tasks'), [count]);
@@ -90,7 +158,19 @@ export default async function deleteTasksBulkAction({
 	countingTasks = true;
 
 	try {
-		const title = await getTitle(selectedData);
+		const tasksSelectedData = await excludeParentTasks(
+			apiURL,
+			selectedData
+		);
+
+		if (
+			tasksSelectedData.excludedKeyValues?.length &&
+			!tasksSelectedData.selectedItemsCount
+		) {
+			return;
+		}
+
+		const title = await getTitle(tasksSelectedData);
 
 		deleteAssetEntriesBulkAction({
 			apiURL,
@@ -99,7 +179,7 @@ export default async function deleteTasksBulkAction({
 				messages: [Liferay.Language.get('delete-tasks-confirmation')],
 				title,
 			}),
-			selectedData,
+			selectedData: tasksSelectedData,
 			showConfirmationModal: true,
 		});
 	}
