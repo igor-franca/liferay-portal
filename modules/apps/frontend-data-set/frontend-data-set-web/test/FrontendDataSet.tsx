@@ -6,7 +6,7 @@
 import {act, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fetch from 'jest-fetch-mock';
-import React, {useContext} from 'react';
+import React, {useContext, useEffect} from 'react';
 
 import '@testing-library/jest-dom';
 
@@ -89,6 +89,52 @@ function refreshFromTheOutside(id: string) {
 	const [, handleRefreshFromTheOutside] = calls[calls.length - 1];
 
 	act(() => handleRefreshFromTheOutside({id}));
+}
+
+function NestedRowsView({
+	items,
+	onItemSelectionChange,
+}: {
+	items: Array<{id: number; name: string}>;
+	onItemSelectionChange: (item: {id: number; name: string}) => void;
+}) {
+	const {isItemSelected} = useContext(FrontendDataSetContext);
+
+	return (
+		<>
+			{[...items, {id: 3, name: 'Green'}].map((item) => (
+				<input
+					aria-label={item.name}
+					checked={isItemSelected(item.id)}
+					key={item.id}
+					onChange={() => onItemSelectionChange(item)}
+					type="checkbox"
+				/>
+			))}
+		</>
+	);
+}
+
+const NESTED_ROWS_VIEWS = [
+	{
+		component: NestedRowsView,
+		default: true,
+		label: 'Nested Rows',
+		name: 'nestedRows',
+	},
+];
+
+function nestedItemsResponse() {
+	return JSON.stringify({
+		items: [
+			{id: 1, name: 'Blue'},
+			{id: 2, name: 'Red'},
+		],
+		lastPage: 1,
+		page: 1,
+		pageSize: 20,
+		totalCount: 3,
+	});
 }
 
 describe('FrontendDataSet', () => {
@@ -285,6 +331,62 @@ describe('FrontendDataSet', () => {
 		expect(screen.getByText('newer')).toBeInTheDocument();
 	});
 
+	it('offers Select All while a view has more selectable items than the data set', async () => {
+		fetch.mockResponse(itemsResponse(['Blue', 'Red']));
+
+		function NestedRowsProbe({itemData}: {itemData: {name: string}}) {
+			const {updateTotalSelectableItems} = useContext(
+				FrontendDataSetContext
+			);
+
+			useEffect(() => {
+				updateTotalSelectableItems(5);
+			}, [updateTotalSelectableItems]);
+
+			return <span>{itemData.name}</span>;
+		}
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				customDataRenderers={{default: NestedRowsProbe}}
+				id={id}
+				selectionType="multiple"
+				showSelectAll
+				views={VIEWS}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-all-x-on-the-page'));
+
+		expect(
+			screen.getByRole('button', {name: 'select-all'})
+		).toBeInTheDocument();
+	});
+
+	it('says what the selection checkbox does in its title', async () => {
+		fetch.mockResponse(itemsResponse(['Blue', 'Red']));
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				id={id}
+				selectionType="multiple"
+				views={VIEWS}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-all-x-on-the-page'));
+
+		expect(screen.getByTitle('clear-selection')).toBeInTheDocument();
+	});
+
 	it('renders client extension cells when a view without fields follows the table', async () => {
 		fetch.mockResponse(itemsResponse(['Blue']));
 
@@ -317,6 +419,148 @@ describe('FrontendDataSet', () => {
 		);
 
 		expect(await screen.findByText('Rendered Blue')).toBeInTheDocument();
+	});
+
+	it('keeps the two steps when the data set has pagination', async () => {
+		fetch.mockResponse(
+			JSON.stringify({
+				items: [
+					{id: 1, name: 'Blue'},
+					{id: 2, name: 'Red'},
+				],
+				lastPage: 3,
+				page: 1,
+				pageSize: 2,
+				totalCount: 5,
+			})
+		);
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				id={id}
+				selectionType="multiple"
+				showSelectAll
+				views={VIEWS}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-all-x-on-the-page'));
+
+		expect(screen.getByText('x-of-x-items-selected')).toBeInTheDocument();
+		expect(
+			screen.getByRole('button', {name: 'select-all'})
+		).toBeInTheDocument();
+	});
+
+	it('selects every item at once when the data set has no pagination', async () => {
+		fetch.mockResponse(
+			JSON.stringify({
+				items: [
+					{id: 1, name: 'Blue'},
+					{id: 2, name: 'Red'},
+				],
+				lastPage: 3,
+				page: 1,
+				pageSize: 2,
+				totalCount: 5,
+			})
+		);
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				id={id}
+				selectionType="multiple"
+				showPagination={false}
+				showSelectAll
+				views={VIEWS}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-all'));
+
+		expect(screen.getByTitle('clear-selection')).toBeInTheDocument();
+		expect(
+			screen.getByText('all-selected-x-of-x-items')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'select-all'})
+		).not.toBeInTheDocument();
+	});
+
+	it('clears the selection when only an item loaded by the view is selected', async () => {
+		fetch.mockResponse(nestedItemsResponse());
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				id={id}
+				selectionType="multiple"
+				showPagination={false}
+				showSelectAll
+				views={NESTED_ROWS_VIEWS}
+			/>
+		);
+
+		await screen.findByLabelText('Red');
+
+		await userEvent.click(screen.getByLabelText('Green'));
+		await userEvent.click(screen.getByTitle('clear-selection'));
+
+		expect(screen.getByLabelText('Green')).not.toBeChecked();
+		expect(screen.getByTitle('select-all')).toBeInTheDocument();
+	});
+
+	it('tells the bulk actions how many items are selected after Select All', async () => {
+		fetch.mockResponse(
+			JSON.stringify({
+				items: [
+					{id: 1, name: 'Blue'},
+					{id: 2, name: 'Red'},
+				],
+				lastPage: 3,
+				page: 1,
+				pageSize: 2,
+				totalCount: 5,
+			})
+		);
+
+		const onBulkActionItemClick = jest.fn();
+
+		render(
+			<FrontendDataSet
+				apiURL="/o/products"
+				bulkActions={[{data: {id: 'delete'}, label: 'Delete'}]}
+				id={id}
+				onBulkActionItemClick={onBulkActionItemClick}
+				selectionType="multiple"
+				showPagination={false}
+				showSelectAll
+				views={VIEWS}
+			/>
+		);
+
+		await screen.findByText('Red');
+
+		await userEvent.click(screen.getByTitle('select-all'));
+		await userEvent.click(screen.getByRole('button', {name: 'actions'}));
+		await userEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+		expect(onBulkActionItemClick).toHaveBeenCalledWith(
+			expect.objectContaining({
+				selectedData: expect.objectContaining({
+					selectAll: true,
+					selectedItemsCount: 5,
+				}),
+			})
+		);
 	});
 
 	it('shows an error when a visualization mode client extension fails to load', async () => {

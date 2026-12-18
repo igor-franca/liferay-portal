@@ -510,6 +510,12 @@ const FrontendDataSetContent = ({
 
 	const [total, setTotal] = useState(0);
 
+	const [totalSelectableItems, setTotalSelectableItems] = useState<number>();
+
+	const selectedItemsCount = allItemsSelectedActive
+		? totalSelectableItems ?? total
+		: selectedItemsValue.length;
+
 	const isMounted = useIsMounted();
 
 	const updateFilterActivation = ({
@@ -1317,6 +1323,16 @@ const FrontendDataSetContent = ({
 		setSelectedItems(newSelectedItems);
 	}
 
+	function isItemSelected(value: any) {
+		return (
+			allItemsSelectedActive ||
+			selectedItemsValue.some(
+				(selectedItemValue) =>
+					String(selectedItemValue) === String(value)
+			)
+		);
+	}
+
 	function selectItems(
 		value: any,
 		forceSingleSelection = false,
@@ -1894,10 +1910,12 @@ const FrontendDataSetContent = ({
 				onSelectAll={(value: boolean) => {
 					setAllItemsSelectedActive(value);
 				}}
+				selectAllInOneStep={paginationHidden && showSelectAll}
 				selectItems={(items: Array<any>) => {
 					selectItems(items);
 				}}
 				selectedItems={selectedItems}
+				selectedItemsCount={selectedItemsCount}
 				selectedItemsKey={selectedItemsKey}
 				selectedItemsValue={selectedItemsValue}
 				selectionType={selectionType}
@@ -1905,7 +1923,7 @@ const FrontendDataSetContent = ({
 				showNavBarWhenSelected={showNavBarWhenSelected}
 				showSearch={showSearch}
 				showSelectAll={showSelectAll}
-				total={total}
+				total={totalSelectableItems ?? total}
 			/>
 		</div>
 	) : null;
@@ -2544,6 +2562,7 @@ const FrontendDataSetContent = ({
 				infoPanelOpen,
 				inlineAddingSettings,
 				inlineEditingSettings,
+				isItemSelected,
 				itemsActions,
 				itemsChanges,
 				loadData: refreshData,
@@ -2679,6 +2698,7 @@ const FrontendDataSetContent = ({
 				updateDataSetItems,
 				updateFilters,
 				updateItem,
+				updateTotalSelectableItems: setTotalSelectableItems,
 				updateUserConfiguration,
 				updateView,
 				updateVisibleFields,
