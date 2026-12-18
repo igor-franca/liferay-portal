@@ -17,6 +17,11 @@ jest.mock('@liferay/site-cms-site-initializer', () => ({
 
 const liferayLanguageGet = Liferay.Language.get;
 
+function getSelectedData() {
+	return (deleteAssetEntriesBulkAction as jest.Mock).mock.calls[0][0]
+		.selectedData;
+}
+
 function getTask(id: number, scopeKey = 'scope1') {
 	return {embedded: {id, scopeKey}};
 }
@@ -27,6 +32,25 @@ function getTitle() {
 	).mock.calls[0][0];
 
 	return getCustomBulkDeleteMessage(selectedData).title;
+}
+
+function mockParentTaskIds(
+	...parentTaskIdsList: Array<{[id: number]: number}>
+) {
+	parentTaskIdsList.forEach((parentTaskIds) =>
+		(ApiHelper.get as jest.Mock).mockResolvedValueOnce({
+			data: {
+				items: Object.entries(parentTaskIds).map(
+					([id, parentTaskId]) => ({
+						embedded: {
+							id: Number(id),
+							r_cmpTaskToCMPTasks_c_cmpTaskId: parentTaskId,
+						},
+					})
+				),
+			},
+		})
+	);
 }
 
 function mockSubtaskIds(...subtaskIdsList: number[][]) {
@@ -40,12 +64,18 @@ function mockSubtaskIds(...subtaskIdsList: number[][]) {
 function runDeleteTasksBulkAction(
 	tasks: Array<ReturnType<typeof getTask>>,
 	selectAll = false,
-	selectedItemsCount = 0
+	selectedItemsCount = 0,
+	selectedData = {}
 ) {
 	return deleteTasksBulkAction({
-		apiURL: '/o/search/v1.0/search',
+		apiURL: '/o/search/v1.0/search?filter=(objectDefinitionId eq 1)',
 		dataSetId: 'tasks',
-		selectedData: {items: tasks, selectAll, selectedItemsCount} as any,
+		selectedData: {
+			items: tasks,
+			selectAll,
+			selectedItemsCount,
+			...selectedData,
+		} as any,
 	});
 }
 
@@ -96,6 +126,43 @@ describe('deleteTasksBulkAction', () => {
 		expect(getTitle()).toBe('Delete 3 Tasks');
 	});
 
+	it('does not delete the parents of a subtask unchecked after Select All', async () => {
+		mockParentTaskIds({3: 2}, {2: 1}, {1: 0}, {1: 0, 2: 1});
+
+		await runDeleteTasksBulkAction([], true, 9, {excludedKeyValues: [3]});
+
+		expect(getSelectedData().excludedKeyValues).toEqual([3, 2, 1]);
+		expect(getSelectedData().selectedItemsCount).toBe(7);
+		expect(getTitle()).toBe('Delete 7 Tasks');
+	});
+
+	it('does not discount a parent that the search left out of Select All', async () => {
+		mockParentTaskIds({3: 2}, {2: 0}, {});
+
+		await runDeleteTasksBulkAction([], true, 4, {
+			excludedKeyValues: [3],
+			filters: [{odataFilterString: "cmpState eq 'done'"}],
+			searchQuery: 'report',
+		});
+
+		const url = new URL((ApiHelper.get as jest.Mock).mock.calls[2][0]);
+
+		expect(url.searchParams.get('filter')).toBe(
+			"(objectDefinitionId eq 1) and cmpState eq 'done' and entryClassPK in (2)"
+		);
+		expect(url.searchParams.get('search')).toBe('report');
+		expect(getSelectedData().excludedKeyValues).toEqual([3, 2]);
+		expect(getTitle()).toBe('Delete 4 Tasks');
+	});
+
+	it('does not open the confirmation when every selected task is the parent of an unchecked subtask', async () => {
+		mockParentTaskIds({2: 1}, {1: 0}, {1: 0});
+
+		await runDeleteTasksBulkAction([], true, 1, {excludedKeyValues: [2]});
+
+		expect(deleteAssetEntriesBulkAction).not.toHaveBeenCalled();
+	});
+
 	it('ignores a new delete while the tasks are being counted', async () => {
 		mockSubtaskIds([]);
 
@@ -106,6 +173,16 @@ describe('deleteTasksBulkAction', () => {
 
 		expect(ApiHelper.get).toHaveBeenCalledTimes(1);
 		expect(deleteAssetEntriesBulkAction).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves the selection as it is when the unchecked tasks have no parent', async () => {
+		mockParentTaskIds({5: 0});
+
+		await runDeleteTasksBulkAction([], true, 21, {excludedKeyValues: [5]});
+
+		expect(ApiHelper.get).toHaveBeenCalledTimes(1);
+		expect(getSelectedData().excludedKeyValues).toEqual([5]);
+		expect(getTitle()).toBe('Delete 21 Tasks');
 	});
 
 	it('looks up the subtasks in the scope of each task', async () => {

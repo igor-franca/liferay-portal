@@ -241,6 +241,139 @@ test('Bulk delete tasks', {tag: ['@LPD-75299']}, async ({page, tasksPage}) => {
 });
 
 test(
+	'Bulk delete tasks except the ones unchecked after Select All',
+	{tag: ['@LPD-107810']},
+	async ({apiHelpers, page, tasksPage}) => {
+		const title = getRandomString();
+
+		for (let i = 0; i < 22; i++) {
+			await apiHelpers.objectEntry.postObjectEntry(
+				{
+					r_cmpProjectToCMPTasks_c_cmpProjectId: project.id,
+					title: `${title} ${i}`,
+				},
+				cmpTask,
+				project.scopeKey
+			);
+		}
+
+		await tasksPage.goto();
+
+		await tasksPage.projectTasksTab.click();
+
+		const searchInput = page.getByRole('searchbox', {name: 'Search'});
+
+		await searchInput.fill(title);
+
+		await searchInput.press('Enter');
+
+		const items = tasksPage.getItem(title);
+
+		await expect(items.first()).toBeVisible();
+
+		await page.getByTitle('Select All', {exact: true}).check();
+
+		await items.first().getByRole('checkbox').uncheck();
+
+		await expect(
+			page.getByText('21 of 22 Items Selected', {exact: true})
+		).toBeVisible();
+
+		await tasksPage.execTreeBulkItemAction('Delete');
+
+		await expect(
+			page.getByRole('heading', {name: 'Delete 21 Tasks'})
+		).toBeVisible();
+
+		await tasksPage.dialogDeleteButton.click();
+
+		await waitForAlert(page, 'Info:Delete action started for 21', {
+			autoClose: true,
+			type: 'info',
+		});
+
+		await expect(items).toHaveCount(1);
+	}
+);
+
+test(
+	'Bulk delete tasks keeps the parent of a subtask unchecked after Select All',
+	{tag: ['@LPD-107810']},
+	async ({apiHelpers, page, tasksPage}) => {
+		const title = getRandomString();
+
+		const parentTask = await apiHelpers.objectEntry.postObjectEntry(
+			{
+				r_cmpProjectToCMPTasks_c_cmpProjectId: project.id,
+				title: `${title} parent`,
+			},
+			cmpTask,
+			project.scopeKey
+		);
+
+		await apiHelpers.objectEntry.postObjectEntry(
+			{
+				r_cmpProjectToCMPTasks_c_cmpProjectId: project.id,
+				r_cmpTaskToCMPTasks_c_cmpTaskId: parentTask.id,
+				title: `${title} subtask`,
+			},
+			cmpTask,
+			project.scopeKey
+		);
+
+		for (let i = 0; i < 2; i++) {
+			await apiHelpers.objectEntry.postObjectEntry(
+				{
+					r_cmpProjectToCMPTasks_c_cmpProjectId: project.id,
+					title: `${title} ${i}`,
+				},
+				cmpTask,
+				project.scopeKey
+			);
+		}
+
+		await tasksPage.goto();
+
+		await tasksPage.projectTasksTab.click();
+
+		const searchInput = page.getByRole('searchbox', {name: 'Search'});
+
+		await searchInput.fill(title);
+
+		await searchInput.press('Enter');
+
+		const items = tasksPage.getItem(title);
+
+		await expect(items).toHaveCount(4);
+
+		await page.getByTitle('Select All', {exact: true}).check();
+
+		await tasksPage.getItemCheckbox(`${title} subtask`).uncheck();
+
+		await expect(
+			page.getByText('3 of 4 Items Selected', {exact: true})
+		).toBeVisible();
+
+		await tasksPage.execTreeBulkItemAction('Delete');
+
+		await expect(
+			page.getByRole('heading', {name: 'Delete 2 Tasks'})
+		).toBeVisible();
+
+		await tasksPage.dialogDeleteButton.click();
+
+		await waitForAlert(page, 'Info:Delete action started for 2', {
+			autoClose: true,
+			type: 'info',
+		});
+
+		await expect(items).toHaveCount(2);
+
+		await expect(tasksPage.getItem(`${title} subtask`)).toBeVisible();
+	}
+);
+
+test(
 	'Bulk update the assignee of an task',
 	{tag: ['@LPD-75299']},
 	async ({page, tasksPage}) => {
